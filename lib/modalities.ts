@@ -5,11 +5,27 @@ export interface ModalityInfo {
   label: string;
   specialist: string;
   phase: "mvp" | "phase2" | "phase3";
+  /** What a facility can send, for modalities that are live. */
+  inputs?: string;
 }
 
 export const MODALITIES: readonly ModalityInfo[] = [
-  { key: "XRAY", flag: 1, label: "X-ray", specialist: "Radiologist", phase: "mvp" },
-  { key: "ECG", flag: 2, label: "ECG", specialist: "Cardiologist", phase: "mvp" },
+  {
+    key: "XRAY",
+    flag: 1,
+    label: "Chest and limb X-ray",
+    specialist: "Radiologist",
+    phase: "mvp",
+    inputs: "DICOM, or a phone photo of the film",
+  },
+  {
+    key: "ECG",
+    flag: 2,
+    label: "12 lead ECG",
+    specialist: "Cardiologist",
+    phase: "mvp",
+    inputs: "Photo or scan of the paper strip, or PDF",
+  },
   {
     key: "ULTRASOUND",
     flag: 4,
@@ -31,7 +47,7 @@ export const MODALITIES: readonly ModalityInfo[] = [
 ];
 
 export const PHASE_LABEL: Record<ModalityInfo["phase"], string> = {
-  mvp: "First release",
+  mvp: "Live now",
   phase2: "Next",
   phase3: "Later",
 };

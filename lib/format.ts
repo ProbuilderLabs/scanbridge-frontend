@@ -44,3 +44,10 @@ export function formatRemaining(ms: number): string {
   if (hours > 0) return `${hours} h ${String(minutes).padStart(2, "0")} m`;
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
+
+/** Seconds to a short human duration: "38 min", "2.5 h", "3 d". */
+export function formatDuration(seconds: number): string {
+  if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))} min`;
+  if (seconds < 86_400) return `${Number((seconds / 3600).toFixed(1))} h`;
+  return `${Number((seconds / 86_400).toFixed(1))} d`;
+}
