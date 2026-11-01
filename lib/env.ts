@@ -1,0 +1,18 @@
+import { z } from "zod";
+
+const schema = z.object({
+  NEXT_PUBLIC_API_URL: z.url().default("http://localhost:8787"),
+  NEXT_PUBLIC_STELLAR_NETWORK: z.enum(["local", "testnet"]).default("testnet"),
+});
+
+export type PublicEnv = z.infer<typeof schema>;
+
+export function parsePublicEnv(env: Record<string, string | undefined>): PublicEnv {
+  return schema.parse(env);
+}
+
+// Next inlines NEXT_PUBLIC_ variables at build time only when referenced by name.
+export const publicEnv = parsePublicEnv({
+  NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
+  NEXT_PUBLIC_STELLAR_NETWORK: process.env.NEXT_PUBLIC_STELLAR_NETWORK,
+});
