@@ -41,6 +41,25 @@ describe("api", () => {
     expect(list.cases[0]?.price).toBe("250000000");
   });
 
+  it("sends several statuses as one comma separated filter", async () => {
+    const url = stub({ cases: [], next: null });
+    await api.listCases({ facility: "GFAC", status: ["Paid", "Refunded", "Split"], before: "90" });
+    expect(url()).toMatch(/\?facility=GFAC&status=Paid%2CRefunded%2CSplit&before=90$/);
+  });
+
+  it("reads a facility summary with every status counted", async () => {
+    const url = stub({
+      counts: { Open: 2, Claimed: 1, Reported: 1, Disputed: 0, Paid: 5, Refunded: 1, Split: 0 },
+      held: "790000000",
+    });
+    const summary = await api.facilitySummary("GFAC");
+    expect(url()).toMatch(/\/v1\/facilities\/GFAC\/summary$/);
+    expect(summary.counts.Reported).toBe(1);
+
+    stub({ counts: { Open: 2 }, held: "0" });
+    await expect(api.facilitySummary("GFAC")).rejects.toMatchObject({ code: "bad_response" });
+  });
+
   it("reads a case with its shortlist", async () => {
     stub({ case: backendCase, offers: [{ reader: "GR", until: "2026-12-08T02:20:00.000Z" }] });
     const detail = await api.getCase("1042");

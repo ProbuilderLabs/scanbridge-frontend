@@ -51,3 +51,16 @@ export function formatDuration(seconds: number): string {
   if (seconds < 86_400) return `${Number((seconds / 3600).toFixed(1))} h`;
   return `${Number((seconds / 86_400).toFixed(1))} d`;
 }
+
+const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+/** "2 Dec" */
+export function formatDay(date: Date): string {
+  return DAY.format(date);
+}
+
+/** "2 Dec, 14:02" */
+export function formatDayTime(date: Date): string {
+  return `${DAY.format(date)}, ${TIME.format(date)}`;
+}

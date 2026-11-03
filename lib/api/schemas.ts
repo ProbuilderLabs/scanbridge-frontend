@@ -69,6 +69,17 @@ export const meSchema = z.object({
 });
 export type Me = z.infer<typeof meSchema>;
 
+export const facilitySummarySchema = z.object({
+  counts: z.object(
+    Object.fromEntries(CASE_STATUSES.map((s) => [s, z.number().int()])) as Record<
+      (typeof CASE_STATUSES)[number],
+      z.ZodNumber
+    >,
+  ),
+  held: amount,
+});
+export type FacilitySummary = z.infer<typeof facilitySummarySchema>;
+
 export const readerOfferSchema = z.object({
   caseId: z.string(),
   modality: z.number().int(),

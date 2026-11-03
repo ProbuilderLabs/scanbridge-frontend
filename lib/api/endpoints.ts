@@ -6,15 +6,18 @@ import {
   caseDetailSchema,
   caseListSchema,
   challengeSchema,
+  facilitySummarySchema,
   meSchema,
   readerOfferSchema,
+  readerSchema,
   sessionSchema,
   studySchema,
   uploadResultSchema,
 } from "./schemas";
 
 export interface CaseFilters {
-  status?: CaseStatus;
+  /** One status, or several sent as a comma separated list. */
+  status?: CaseStatus | readonly CaseStatus[];
   facility?: string;
   reader?: string;
   before?: string;
@@ -36,11 +39,27 @@ export const api = {
 
   me: (token: string, signal?: AbortSignal) => request("/v1/me", meSchema, { token, signal }),
 
-  listCases: (filters: CaseFilters, signal?: AbortSignal) =>
-    request(`/v1/cases${query({ ...filters })}`, caseListSchema, { signal }),
+  listCases: ({ facility, reader, status, before, limit }: CaseFilters, signal?: AbortSignal) => {
+    const statuses = typeof status === "string" ? status : status?.join(",");
+    return request(
+      `/v1/cases${query({ facility, reader, status: statuses, before, limit })}`,
+      caseListSchema,
+      { signal },
+    );
+  },
 
   getCase: (id: string, signal?: AbortSignal) =>
     request(`/v1/cases/${encodeURIComponent(id)}`, caseDetailSchema, { signal }),
+
+  reader: (address: string, signal?: AbortSignal) =>
+    request(`/v1/readers/${encodeURIComponent(address)}`, z.object({ reader: readerSchema }), {
+      signal,
+    }),
+
+  facilitySummary: (address: string, signal?: AbortSignal) =>
+    request(`/v1/facilities/${encodeURIComponent(address)}/summary`, facilitySummarySchema, {
+      signal,
+    }),
 
   readerOffers: (address: string, signal?: AbortSignal) =>
     request(
