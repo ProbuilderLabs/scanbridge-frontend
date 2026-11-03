@@ -3,6 +3,7 @@ import { ComingSoon } from "@/components/ComingSoon";
 export default function FacilityPage() {
   return (
     <ComingSoon
+      standalone={false}
       title="Facility portal"
       milestone={2}
       items={[

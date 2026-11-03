@@ -3,6 +3,7 @@ import { ComingSoon } from "@/components/ComingSoon";
 export default function ReaderPage() {
   return (
     <ComingSoon
+      standalone={false}
       title="Reader workstation"
       milestone={2}
       items={[
