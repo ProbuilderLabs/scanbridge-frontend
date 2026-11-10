@@ -83,5 +83,12 @@ describe("api", () => {
     expect(body.get("modality")).toBe("1");
     expect(body.getAll("file")).toHaveLength(1);
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer tok");
+    expect(body.has("region")).toBe(false);
+
+    await api.uploadStudy("tok", 1, [file], { region: " Chest, PA ", question: "TB?" });
+    const second = (fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1]
+      .body as FormData;
+    expect(second.get("region")).toBe("Chest, PA");
+    expect(second.get("question")).toBe("TB?");
   });
 });

@@ -126,5 +126,9 @@ export const studySchema = z.object({
   caseId: z.string().nullable(),
   studyHash: z.string(),
   manifest: manifestSchema,
+  brief: z
+    .object({ region: z.string().nullable(), question: z.string().nullable() })
+    .nullable()
+    .default(null),
 });
 export type Study = z.infer<typeof studySchema>;

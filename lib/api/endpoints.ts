@@ -68,9 +68,16 @@ export const api = {
       { signal },
     ),
 
-  uploadStudy: (token: string, modality: number, files: readonly File[]) => {
+  uploadStudy: (
+    token: string,
+    modality: number,
+    files: readonly File[],
+    brief: { region?: string; question?: string } = {},
+  ) => {
     const form = new FormData();
     form.set("modality", String(modality));
+    if (brief.region?.trim()) form.set("region", brief.region.trim());
+    if (brief.question?.trim()) form.set("question", brief.question.trim());
     for (const file of files) form.append("file", file, file.name);
     return request("/v1/studies", uploadResultSchema, { method: "POST", body: form, token });
   },
