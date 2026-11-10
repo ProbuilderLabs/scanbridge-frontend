@@ -14,3 +14,8 @@ export const TIERS: Record<
 
 /** The contract's minimum price as deployed: 1 USDC. */
 export const MIN_PRICE = 10_000_000n;
+
+/** "24 h", "4 h": windows read in hours, the way clinicians state turnaround. */
+export function formatWindow(seconds: number): string {
+  return `${Math.round(seconds / HOUR)} h`;
+}
