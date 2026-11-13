@@ -1,17 +1,11 @@
-import { ComingSoon } from "@/components/ComingSoon";
+"use client";
+
+import { ReaderQueuePage } from "@/components/reader/ReaderQueuePage";
+import { useAuth, useMe } from "@/lib/auth/AuthProvider";
 
 export default function ReaderPage() {
-  return (
-    <ComingSoon
-      standalone={false}
-      title="Reader workstation"
-      milestone={2}
-      items={[
-        "See cases offered to you for your specialties",
-        "View studies in the DICOM viewer, or ECGs with calipers",
-        "Write structured reports and flag critical findings",
-        "Get paid in USDC the moment a report is accepted",
-      ]}
-    />
-  );
+  const { session } = useAuth();
+  const me = useMe();
+  if (!session || !me.data) return null;
+  return <ReaderQueuePage session={session} me={me.data} />;
 }
