@@ -8,6 +8,7 @@ export const keys = {
   case: (id: string) => ["case", id] as const,
   reader: (address: string) => ["reader", address] as const,
   facilitySummary: (address: string) => ["facility-summary", address] as const,
+  myOffers: (account: string) => ["my-offers", account] as const,
   readerOffers: (address: string) => ["reader-offers", address] as const,
   study: (id: string) => ["study", id] as const,
 };

@@ -91,6 +91,16 @@ export const readerOfferSchema = z.object({
 });
 export type ReaderOffer = z.infer<typeof readerOfferSchema>;
 
+const briefSchema = z.object({ region: z.string().nullable(), question: z.string().nullable() });
+
+/** An offer as the shortlisted reader sees it, with the facility's brief. */
+export const myOfferSchema = readerOfferSchema.extend({
+  brief: briefSchema.nullable(),
+  /** Seconds to report once claimed; null when the contract could not be read. */
+  reportWindow: z.number().int().nullable(),
+});
+export type MyOffer = z.infer<typeof myOfferSchema>;
+
 export const challengeSchema = z.object({
   transaction: z.string(),
   network_passphrase: z.string(),
@@ -126,9 +136,6 @@ export const studySchema = z.object({
   caseId: z.string().nullable(),
   studyHash: z.string(),
   manifest: manifestSchema,
-  brief: z
-    .object({ region: z.string().nullable(), question: z.string().nullable() })
-    .nullable()
-    .default(null),
+  brief: briefSchema.nullable().default(null),
 });
 export type Study = z.infer<typeof studySchema>;
