@@ -118,4 +118,82 @@ describe("api", () => {
     expect(second.get("region")).toBe("Chest, PA");
     expect(second.get("question")).toBe("TB?");
   });
+
+  it("reads the study behind a case and a file's bytes with the token", async () => {
+    const fetchMock = vi.fn(async (url: string) =>
+      url.endsWith("/files/0")
+        ? new Response(new Uint8Array([1, 2, 3]), { status: 200 })
+        : json({
+            studyId: "8d1c0a52-7f0e-4c43-9d29-2f8a4d6b3e10",
+            role: "reader",
+            caseId: "1050",
+            studyHash: "a".repeat(64),
+            manifest: {
+              version: 1,
+              modality: 1,
+              files: [{ index: 0, kind: "dicom", bytes: 3, sha256: "b".repeat(64) }],
+            },
+            brief: { region: "Chest", question: null },
+          }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const study = await api.studyForCase("tok", "1050");
+    expect(fetchMock.mock.calls[0]?.[0]).toMatch(/\/v1\/cases\/1050\/study$/);
+    expect(study.manifest.files[0]?.kind).toBe("dicom");
+
+    const bytes = await api.studyFile("tok", study.studyId, 0);
+    const [url, init] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+    expect(url).toMatch(/\/files\/0$/);
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer tok");
+    expect([...bytes]).toEqual([1, 2, 3]);
+  });
+
+  it("turns a refused file into an ApiError instead of bytes", async () => {
+    vi.stubGlobal("fetch", async () => json({ error: "not_found" }, 404));
+    await expect(api.studyFile("tok", "s", 3)).rejects.toMatchObject({
+      status: 404,
+      code: "not_found",
+    });
+  });
+
+  const report = {
+    version: 1 as const,
+    caseId: "1050",
+    modality: 1,
+    reader: "GREADER",
+    technique: "PA erect",
+    findings: [{ label: "Lungs", text: "Clear." }],
+    impression: "Normal chest.",
+    critical: false,
+    signedAt: "2026-12-08T10:00:00.000Z",
+  };
+
+  it("saves a report with PUT and returns the hash to sign", async () => {
+    const fetchMock = vi.fn(async () => json({ reportHash: "c".repeat(64) }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { reportHash } = await api.saveReport("tok", report);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toMatch(/\/v1\/cases\/1050\/report$/);
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(init.body as string)).toEqual(report);
+    expect(reportHash).toBe("c".repeat(64));
+  });
+
+  it("reads a stored report with its onchain check, and explains a locked one", async () => {
+    stub({ report, reportHash: "c".repeat(64), onchainHash: "c".repeat(64), verified: true });
+    const stored = await api.getReport("tok", "1050");
+    expect(stored.verified).toBe(true);
+    expect(stored.report.findings[0]?.label).toBe("Lungs");
+
+    vi.stubGlobal("fetch", async () =>
+      json(
+        { error: "locked", reason: "the report can only change while the case is claimed" },
+        409,
+      ),
+    );
+    await expect(api.saveReport("tok", report)).rejects.toMatchObject({
+      status: 409,
+      code: "locked",
+    });
+  });
 });

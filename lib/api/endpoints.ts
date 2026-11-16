@@ -1,7 +1,7 @@
 // One function per backend route. Each validates the answer with its schema.
 import { z } from "zod";
 import type { CaseStatus } from "@/lib/domain";
-import { request } from "./http";
+import { request, requestBytes } from "./http";
 import {
   caseDetailSchema,
   caseListSchema,
@@ -9,9 +9,12 @@ import {
   facilitySummarySchema,
   meSchema,
   myOfferSchema,
+  type Report,
   readerOfferSchema,
   readerSchema,
+  savedReportSchema,
   sessionSchema,
+  storedReportSchema,
   studySchema,
   uploadResultSchema,
 } from "./schemas";
@@ -95,4 +98,25 @@ export const api = {
 
   getStudy: (token: string, studyId: string, signal?: AbortSignal) =>
     request(`/v1/studies/${encodeURIComponent(studyId)}`, studySchema, { token, signal }),
+
+  /** The study behind a case: for its reader, or the facility that sent it. */
+  studyForCase: (token: string, caseId: string, signal?: AbortSignal) =>
+    request(`/v1/cases/${encodeURIComponent(caseId)}/study`, studySchema, { token, signal }),
+
+  studyFile: (token: string, studyId: string, index: number, signal?: AbortSignal) =>
+    requestBytes(`/v1/studies/${encodeURIComponent(studyId)}/files/${index}`, { token, signal }),
+
+  /** Stores the report and returns the hash the reader then signs onchain. */
+  saveReport: (token: string, report: Report) =>
+    request(`/v1/cases/${encodeURIComponent(report.caseId)}/report`, savedReportSchema, {
+      method: "PUT",
+      body: report,
+      token,
+    }),
+
+  getReport: (token: string, caseId: string, signal?: AbortSignal) =>
+    request(`/v1/cases/${encodeURIComponent(caseId)}/report`, storedReportSchema, {
+      token,
+      signal,
+    }),
 };

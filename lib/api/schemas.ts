@@ -139,3 +139,31 @@ export const studySchema = z.object({
   brief: briefSchema.nullable().default(null),
 });
 export type Study = z.infer<typeof studySchema>;
+
+const hex32 = z.string().regex(/^[0-9a-f]{64}$/);
+
+/** A reader's report. Mirrors reportSchema in the backend; its hash goes onchain. */
+export const reportSchema = z.object({
+  version: z.literal(1),
+  caseId: z.string().regex(/^\d{1,19}$/),
+  modality: z.number().int().positive(),
+  reader: z.string(),
+  technique: z.string(),
+  findings: z.array(z.object({ label: z.string(), text: z.string() })),
+  impression: z.string(),
+  critical: z.boolean(),
+  signedAt: z.iso.datetime(),
+});
+export type Report = z.infer<typeof reportSchema>;
+
+export const savedReportSchema = z.object({ reportHash: hex32 });
+
+export const storedReportSchema = z.object({
+  report: reportSchema,
+  reportHash: hex32,
+  /** The hash the contract holds; null until submit_report lands. */
+  onchainHash: z.string().nullable(),
+  /** The API checked the text hashes to the onchain hash. */
+  verified: z.boolean(),
+});
+export type StoredReport = z.infer<typeof storedReportSchema>;

@@ -15,7 +15,7 @@ export class ApiError extends Error {
 }
 
 export interface RequestOptions {
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PUT";
   body?: unknown;
   token?: string | null;
   signal?: AbortSignal;
@@ -28,6 +28,26 @@ export interface RequestOptions {
 export async function request<T>(
   path: string,
   schema: z.ZodType<T>,
+  options: RequestOptions = {},
+): Promise<T> {
+  const response = await send(path, options);
+  const data: unknown = await response.json().catch(() => null);
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) throw new ApiError(response.status, "bad_response", "Unexpected answer");
+  return parsed.data;
+}
+
+/** Calls the backend for a file and returns its bytes. */
+export async function requestBytes(
+  path: string,
+  options: RequestOptions = {},
+): Promise<Uint8Array> {
+  const response = await send(path, options);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+async function send(
+  path: string,
   {
     method = "GET",
     body,
@@ -35,8 +55,8 @@ export async function request<T>(
     signal,
     init,
     baseUrl = publicEnv.NEXT_PUBLIC_API_URL,
-  }: RequestOptions = {},
-): Promise<T> {
+  }: RequestOptions,
+): Promise<Response> {
   const headers = new Headers(init?.headers);
   if (token) headers.set("authorization", `Bearer ${token}`);
   let payload: BodyInit | undefined;
@@ -60,12 +80,10 @@ export async function request<T>(
     throw new ApiError(0, "network", "Could not reach ScanBridge. Check your connection.");
   }
 
-  const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
+    const data: unknown = await response.json().catch(() => null);
     const info = (data ?? {}) as { error?: string; reason?: string };
     throw new ApiError(response.status, info.error ?? "http_error", info.reason ?? info.error);
   }
-  const parsed = schema.safeParse(data);
-  if (!parsed.success) throw new ApiError(response.status, "bad_response", "Unexpected answer");
-  return parsed.data;
+  return response;
 }
