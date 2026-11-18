@@ -18,10 +18,12 @@ export interface CaseDetailProps {
   detail: Detail;
   reader: Reader | null;
   now: Date;
+  /** The report text, once its hash is onchain and the API has opened it. */
+  report?: ReactNode;
 }
 
 /** One case as its facility sees it: where it stands, the money and the record. */
-export function CaseDetail({ detail, reader, now }: CaseDetailProps) {
+export function CaseDetail({ detail, reader, now, report }: CaseDetailProps) {
   const c = detail.case;
   const readerName = reader?.displayName ?? null;
   return (
@@ -47,7 +49,7 @@ export function CaseDetail({ detail, reader, now }: CaseDetailProps) {
 
       <div className="mt-6 flex flex-wrap gap-6">
         <div className="min-w-0 flex-[999_1_480px]">
-          <Progress detail={detail} readerName={readerName} now={now} />
+          <Progress detail={detail} readerName={readerName} now={now} report={report} />
         </div>
         <aside className="flex flex-[1_1_360px] flex-col gap-6">
           <Money detail={detail} now={now} />
@@ -62,10 +64,12 @@ function Progress({
   detail,
   readerName,
   now,
+  report,
 }: {
   detail: Detail;
   readerName: string | null;
   now: Date;
+  report?: ReactNode;
 }) {
   const c = detail.case;
   const deadline = nextDeadline(c, now);
@@ -119,17 +123,20 @@ function Progress({
   return (
     <Card className="p-6">
       <h2 className="text-lg font-semibold text-slate-900">Report</h2>
-      <p className="mt-1 text-slate-600">
-        Signed by {caseHolder({ ...c, status: "Claimed" }, readerName)}. The report text opens here
-        once report storage is live; the fingerprint below is what the reader committed on the
-        contract.
-      </p>
-      {c.reportHash ? (
-        <p className="mt-4 break-all rounded-lg bg-slate-50 px-4 py-3 font-mono text-sm text-slate-800">
-          {c.reportHash}
-        </p>
+      {report && c.reportHash ? (
+        <div className="mt-4">{report}</div>
       ) : (
-        <p className="mt-4 text-sm text-slate-600">No report was submitted.</p>
+        <p className="mt-1 text-slate-600">
+          {c.reportHash
+            ? `Signed by ${caseHolder({ ...c, status: "Claimed" }, readerName)}.`
+            : "No report was submitted."}
+        </p>
+      )}
+      {c.reportHash && (
+        <p className="mt-5 text-xs text-slate-500">
+          Fingerprint on the contract{" "}
+          <span className="font-mono break-all text-slate-700">{c.reportHash}</span>
+        </p>
       )}
       {c.status === "Disputed" && (
         <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-900">

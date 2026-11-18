@@ -5,11 +5,16 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { api } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/http";
 import { keys } from "@/lib/api/keys";
-import { isClosed } from "@/lib/domain";
+import { type CaseStatus, isClosed } from "@/lib/domain";
+import { shortAddress } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
 import { CaseDetail } from "./CaseDetail";
+import { ReportPending, ReportView } from "./ReportView";
 
-export function CaseScreen({ id, account }: { id: string; account: string }) {
+/** States in which the report hash is onchain, so the facility may read it. */
+const REPORTED: readonly CaseStatus[] = ["Reported", "Disputed", "Paid", "Refunded", "Split"];
+
+export function CaseScreen({ id, account, token }: { id: string; account: string; token: string }) {
   const now = useNow();
   const detail = useQuery({
     queryKey: keys.case(id),
@@ -21,6 +26,18 @@ export function CaseScreen({ id, account }: { id: string; account: string }) {
     queryKey: keys.reader(readerAddress ?? ""),
     queryFn: ({ signal }) => api.reader(readerAddress as string, signal),
     enabled: readerAddress !== null,
+    staleTime: 5 * 60_000,
+  });
+  const status = detail.data?.case.status;
+  const reported =
+    detail.data?.case.facilityAddress === account &&
+    !!detail.data.case.reportHash &&
+    !!status &&
+    REPORTED.includes(status);
+  const report = useQuery({
+    queryKey: keys.report(id),
+    queryFn: ({ signal }) => api.getReport(token, id, signal),
+    enabled: reported,
     staleTime: 5 * 60_000,
   });
 
@@ -58,7 +75,24 @@ export function CaseScreen({ id, account }: { id: string; account: string }) {
     );
   }
 
-  return <CaseDetail detail={detail.data} reader={reader.data?.reader ?? null} now={now} />;
+  const c = detail.data.case;
+  const signedBy =
+    reader.data?.reader.displayName ??
+    (c.readerAddress ? shortAddress(c.readerAddress) : "the reader");
+  return (
+    <CaseDetail
+      detail={detail.data}
+      reader={reader.data?.reader ?? null}
+      now={now}
+      report={
+        !reported ? undefined : report.data ? (
+          <ReportView stored={report.data} onchainHash={c.reportHash} signedBy={signedBy} />
+        ) : (
+          <ReportPending failed={report.isError} onRetry={() => report.refetch()} />
+        )
+      }
+    />
+  );
 }
 
 function Message({ title, children }: { title: string; children: React.ReactNode }) {

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/http";
+import { reportHash } from "@/lib/report/model";
 import { FACILITY, makeCase, makeSummary, now, READER } from "@/test/fixtures";
 import { CaseDetail } from "./CaseDetail";
 import { CaseScreen } from "./CaseScreen";
@@ -21,6 +22,7 @@ const api = vi.hoisted(() => ({
   facilitySummary: vi.fn(),
   getCase: vi.fn(),
   reader: vi.fn(),
+  getReport: vi.fn(),
 }));
 vi.mock("@/lib/api/endpoints", () => ({ api }));
 
@@ -190,7 +192,7 @@ describe("CaseDetail", () => {
 describe("CaseScreen", () => {
   it("does not show another facility's case", async () => {
     api.getCase.mockResolvedValue({ case: makeCase({ facilityAddress: READER }), offers: [] });
-    wrap(<CaseScreen id="1042" account={FACILITY} />);
+    wrap(<CaseScreen id="1042" account={FACILITY} token="t" />);
     expect(
       await screen.findByRole("heading", { name: "Case #1042 is not one of yours" }),
     ).toBeInTheDocument();
@@ -198,7 +200,7 @@ describe("CaseScreen", () => {
 
   it("treats a missing case the same way", async () => {
     api.getCase.mockRejectedValue(new ApiError(404, "not_found", "not found"));
-    wrap(<CaseScreen id="9" account={FACILITY} />);
+    wrap(<CaseScreen id="9" account={FACILITY} token="t" />);
     expect(
       await screen.findByRole("heading", { name: "Case #9 is not one of yours" }),
     ).toBeInTheDocument();
@@ -210,10 +212,52 @@ describe("CaseScreen", () => {
       offers: [],
     });
     api.reader.mockResolvedValue({ reader: { displayName: "Dr L. Okafor" } });
-    wrap(<CaseScreen id="1042" account={FACILITY} />);
+    wrap(<CaseScreen id="1042" account={FACILITY} token="t" />);
     expect(
       await screen.findByRole("heading", { name: "Being read by Dr L. Okafor" }),
     ).toBeInTheDocument();
     expect(api.reader).toHaveBeenCalledWith(READER, expect.anything());
+  });
+
+  it("opens the signed report once its hash is onchain and checks it", async () => {
+    const report = {
+      version: 1 as const,
+      caseId: "1042",
+      modality: 1,
+      reader: READER,
+      technique: "",
+      findings: [{ label: "Lungs", text: "Right pneumothorax." }],
+      impression: "Right pneumothorax.",
+      critical: true,
+      signedAt: "2026-12-08T10:00:00.000Z",
+    };
+    const hash = await reportHash(report);
+    api.getCase.mockResolvedValue({
+      case: makeCase({ status: "Reported", readerAddress: READER, reportHash: hash }),
+      offers: [],
+    });
+    api.reader.mockResolvedValue({ reader: { displayName: "Dr L. Okafor" } });
+    api.getReport.mockResolvedValue({
+      report,
+      reportHash: hash,
+      onchainHash: hash,
+      verified: true,
+    });
+    wrap(<CaseScreen id="1042" account={FACILITY} token="t" />);
+    expect(await screen.findByText(/Matches the fingerprint/)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Critical finding");
+    expect(api.getReport).toHaveBeenCalledWith("t", "1042", expect.anything());
+    expect(await screen.findByText(/Signed by Dr L. Okafor on/)).toBeInTheDocument();
+  });
+
+  it("does not ask for a report while the case is still being read", async () => {
+    api.getCase.mockResolvedValue({
+      case: makeCase({ status: "Claimed", readerAddress: READER }),
+      offers: [],
+    });
+    api.reader.mockResolvedValue({ reader: { displayName: "Dr L. Okafor" } });
+    wrap(<CaseScreen id="1042" account={FACILITY} token="t" />);
+    await screen.findByRole("heading", { name: "Being read by Dr L. Okafor" });
+    expect(api.getReport).not.toHaveBeenCalled();
   });
 });
