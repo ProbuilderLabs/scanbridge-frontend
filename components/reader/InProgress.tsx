@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { UrgencyBadge } from "@/components/ui/Badge";
 import type { Case } from "@/lib/api/schemas";
 import { modalityLabel } from "@/lib/cases";
@@ -15,7 +16,12 @@ export function InProgress({ cases, now }: { cases: readonly Case[]; now: Date }
         const left = c.deadline ? c.deadline.getTime() - now.getTime() : null;
         return (
           <li key={c.id} className="flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-4">
-            <span className="font-mono font-semibold text-teal-300">#{c.id}</span>
+            <Link
+              href={`/reader/cases/${c.id}`}
+              className="font-mono font-semibold text-teal-300 underline-offset-4 hover:underline"
+            >
+              Open #{c.id}
+            </Link>
             <span className="flex items-center gap-2 text-slate-300">
               {modalityLabel(c.modality)} <UrgencyBadge urgency={c.urgency} dark /> {c.jurisdiction}
             </span>

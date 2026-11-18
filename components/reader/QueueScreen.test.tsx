@@ -118,7 +118,7 @@ describe("QueueScreen", () => {
     });
     api.myOffers.mockRejectedValueOnce(new ApiError(503, "down", "down"));
     setup();
-    expect(await screen.findByText("#1047")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Open #1047" })).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("button", { name: "Claim case 1050" })).toBeInTheDocument();
   });
