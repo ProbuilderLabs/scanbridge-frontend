@@ -1,10 +1,11 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { api } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/http";
 import { keys } from "@/lib/api/keys";
+import type { StoredReport } from "@/lib/api/schemas";
 import { type CaseStatus, isClosed } from "@/lib/domain";
 import { shortAddress } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
@@ -39,6 +40,16 @@ export function CaseScreen({ id, account, token }: { id: string; account: string
     queryFn: ({ signal }) => api.getReport(token, id, signal),
     enabled: reported,
     staleTime: 5 * 60_000,
+  });
+  const queryClient = useQueryClient();
+  const acknowledge = useMutation({
+    mutationFn: () => api.acknowledgeReport(token, id),
+    onSuccess: (ack) => {
+      queryClient.setQueryData(keys.report(id), (old: StoredReport | undefined) =>
+        old ? { ...old, ...ack } : old,
+      );
+      queryClient.invalidateQueries({ queryKey: keys.criticalAlerts(account) });
+    },
   });
 
   if (detail.isPending) {
@@ -86,7 +97,18 @@ export function CaseScreen({ id, account, token }: { id: string; account: string
       now={now}
       report={
         !reported ? undefined : report.data ? (
-          <ReportView stored={report.data} onchainHash={c.reportHash} signedBy={signedBy} />
+          <ReportView
+            stored={report.data}
+            onchainHash={c.reportHash}
+            signedBy={signedBy}
+            onAcknowledge={() => acknowledge.mutate()}
+            acknowledging={{
+              busy: acknowledge.isPending,
+              error: acknowledge.isError
+                ? `${acknowledge.error.message} The acknowledgement was not recorded.`
+                : null,
+            }}
+          />
         ) : (
           <ReportPending failed={report.isError} onRetry={() => report.refetch()} />
         )
