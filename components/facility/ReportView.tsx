@@ -3,10 +3,15 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import type { StoredReport } from "@/lib/api/schemas";
-import { formatDayTime } from "@/lib/format";
+import { formatDayTime, shortAddress } from "@/lib/format";
 import { reportHash } from "@/lib/report/model";
 
 type Check = "checking" | "match" | "mismatch";
+
+export interface AcknowledgeState {
+  busy: boolean;
+  error?: string | null;
+}
 
 /**
  * The reader's report as the facility sees it. The browser hashes the text
@@ -17,10 +22,15 @@ export function ReportView({
   stored,
   onchainHash,
   signedBy,
+  onAcknowledge,
+  acknowledging = { busy: false },
 }: {
   stored: StoredReport;
   onchainHash: string | null;
   signedBy: string;
+  /** Omit to show the report without the acknowledge button. */
+  onAcknowledge?: () => void;
+  acknowledging?: AcknowledgeState;
 }) {
   const [check, setCheck] = useState<Check>("checking");
   const { report } = stored;
@@ -39,12 +49,12 @@ export function ReportView({
   return (
     <article aria-label="Report" className="flex flex-col gap-5">
       {report.critical && (
-        <p
-          role="alert"
-          className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 font-semibold text-red-900"
-        >
-          Critical finding. Act on this report now and tell the doctor in charge of the patient.
-        </p>
+        <CriticalBanner
+          acknowledgedAt={stored.acknowledgedAt}
+          acknowledgedBy={stored.acknowledgedBy}
+          onAcknowledge={onAcknowledge}
+          state={acknowledging}
+        />
       )}
 
       {check === "match" ? (
@@ -84,6 +94,46 @@ export function ReportView({
         Signed by {signedBy} on {formatDayTime(new Date(report.signedAt))}.
       </p>
     </article>
+  );
+}
+
+function CriticalBanner({
+  acknowledgedAt,
+  acknowledgedBy,
+  onAcknowledge,
+  state,
+}: {
+  acknowledgedAt: Date | null;
+  acknowledgedBy: string | null;
+  onAcknowledge?: () => void;
+  state: AcknowledgeState;
+}) {
+  if (acknowledgedAt) {
+    return (
+      <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+        <span className="font-semibold">Critical finding.</span> Acknowledged{" "}
+        {formatDayTime(acknowledgedAt)}
+        {acknowledgedBy ? ` by ${shortAddress(acknowledgedBy)}` : ""}.
+      </p>
+    );
+  }
+  return (
+    <div role="alert" className="rounded-lg border border-red-300 bg-red-50 px-4 py-4 text-red-900">
+      <p className="font-semibold">
+        Critical finding. Act on this report now and tell the doctor in charge of the patient.
+      </p>
+      {onAcknowledge && (
+        <>
+          <p className="mt-1 text-sm">
+            Acknowledge once you have acted, so the reader and ScanBridge know it was seen.
+          </p>
+          <Button variant="danger" className="mt-3" busy={state.busy} onClick={onAcknowledge}>
+            {state.busy ? "Recording" : "I have acted on this"}
+          </Button>
+          {state.error && <p className="mt-2 text-sm">{state.error}</p>}
+        </>
+      )}
+    </div>
   );
 }
 
