@@ -165,5 +165,22 @@ export const storedReportSchema = z.object({
   onchainHash: z.string().nullable(),
   /** The API checked the text hashes to the onchain hash. */
   verified: z.boolean(),
+  /** When the facility confirmed it acted on a critical finding. */
+  acknowledgedAt: date.nullable().default(null),
+  acknowledgedBy: z.string().nullable().default(null),
 });
 export type StoredReport = z.infer<typeof storedReportSchema>;
+
+export const acknowledgementSchema = z.object({
+  acknowledgedAt: date,
+  acknowledgedBy: z.string(),
+});
+
+/** A critical finding the facility has not acknowledged yet. */
+export const criticalAlertSchema = z.object({
+  caseId: z.string(),
+  modality: z.number().int(),
+  urgency: z.enum(URGENCIES),
+  reportedAt: date,
+});
+export type CriticalAlert = z.infer<typeof criticalAlertSchema>;

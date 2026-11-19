@@ -14,4 +14,5 @@ export const keys = {
   caseStudy: (caseId: string) => ["case-study", caseId] as const,
   studyFile: (studyId: string, index: number) => ["study-file", studyId, index] as const,
   report: (caseId: string) => ["report", caseId] as const,
+  criticalAlerts: (account: string) => ["critical-alerts", account] as const,
 };

@@ -196,4 +196,39 @@ describe("api", () => {
       code: "locked",
     });
   });
+
+  it("acknowledges a critical finding and lists those still waiting", async () => {
+    const fetchMock = vi.fn(async (url: string) =>
+      url.endsWith("/acknowledge")
+        ? json({ acknowledgedAt: "2026-12-08T03:00:00.000Z", acknowledgedBy: "GFAC" })
+        : json({
+            critical: [
+              {
+                caseId: "1050",
+                modality: 1,
+                urgency: "Stat",
+                reportedAt: "2026-12-08T02:40:00.000Z",
+              },
+            ],
+          }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const ack = await api.acknowledgeReport("tok", "1050");
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toMatch(/\/v1\/cases\/1050\/report\/acknowledge$/);
+    expect(init.method).toBe("POST");
+    expect(ack.acknowledgedAt).toEqual(new Date("2026-12-08T03:00:00.000Z"));
+
+    const { critical } = await api.criticalAlerts("tok");
+    expect(fetchMock.mock.calls[1]?.[0]).toMatch(/\/v1\/me\/critical$/);
+    expect(critical[0]?.reportedAt).toBeInstanceOf(Date);
+  });
+
+  it("reads acknowledgement fields on a report, and their absence", async () => {
+    const base = { report, reportHash: "c".repeat(64), onchainHash: null, verified: false };
+    stub(base);
+    expect((await api.getReport("tok", "1050")).acknowledgedAt).toBeNull();
+    stub({ ...base, acknowledgedAt: "2026-12-08T03:00:00.000Z", acknowledgedBy: "GFAC" });
+    expect((await api.getReport("tok", "1050")).acknowledgedBy).toBe("GFAC");
+  });
 });

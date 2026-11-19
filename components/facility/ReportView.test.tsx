@@ -25,6 +25,8 @@ const stored = (r: Report = report): StoredReport => ({
   reportHash: "c".repeat(64),
   onchainHash: "c".repeat(64),
   verified: true,
+  acknowledgedAt: null,
+  acknowledgedBy: null,
 });
 
 describe("ReportView", () => {
