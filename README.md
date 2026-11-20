@@ -30,12 +30,14 @@ Milestone 2 in progress. Working now:
   DICOM is drawn in the browser with window and level, zoom, pan and invert;
   photos and PDFs open too. Drafts stay on the device, and signing puts the
   report hash onchain with `submit_report` from the reader's wallet.
-- The facility's case page opens the signed report, flags a critical
-  finding and checks the text against the hash on the contract.
+- The facility's case page opens the signed report and checks the text
+  against the hash on the contract. A critical finding shows above every
+  facility page until someone taps "I have acted on this", and the time and
+  account of that acknowledgement are kept.
 
-Reader earnings, a critical finding acknowledgement and measurement tools
-come next. Compressed DICOM (JPEG, JPEG 2000) is offered as a file to open
-elsewhere until the viewer can decode it.
+Reader earnings and measurement tools come next. Compressed DICOM (JPEG,
+JPEG 2000) is offered as a file to open elsewhere until the viewer can
+decode it.
 
 ## Routes
 
