@@ -8,6 +8,7 @@ import {
   caseListSchema,
   challengeSchema,
   criticalAlertSchema,
+  earningsSchema,
   facilitySummarySchema,
   meSchema,
   myOfferSchema,
@@ -66,6 +67,18 @@ export const api = {
     request(`/v1/facilities/${encodeURIComponent(address)}/summary`, facilitySummarySchema, {
       signal,
     }),
+
+  /** Payouts newest first; `before` is the last case id already shown. */
+  readerEarnings: (
+    address: string,
+    { before, limit }: { before?: string; limit?: number } = {},
+    signal?: AbortSignal,
+  ) =>
+    request(
+      `/v1/readers/${encodeURIComponent(address)}/earnings${query({ before, limit })}`,
+      earningsSchema,
+      { signal },
+    ),
 
   myOffers: (token: string, signal?: AbortSignal) =>
     request("/v1/me/offers", z.object({ offers: z.array(myOfferSchema) }), { token, signal }),
