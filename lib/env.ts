@@ -15,6 +15,11 @@ const schema = z.object({
     .string()
     .regex(/^C[A-Z2-7]{55}$/)
     .optional(),
+  /** The USDC token contract; defaults to Circle's testnet USDC. */
+  NEXT_PUBLIC_TOKEN_CONTRACT_ID: z
+    .string()
+    .regex(/^C[A-Z2-7]{55}$/)
+    .optional(),
   /** The API's challenge signing key (G...). When set, challenges from any other key are refused. */
   NEXT_PUBLIC_AUTH_SIGNING_KEY: z
     .string()
@@ -36,4 +41,5 @@ export const publicEnv = parsePublicEnv({
   NEXT_PUBLIC_RPC_URL: process.env.NEXT_PUBLIC_RPC_URL || undefined,
   NEXT_PUBLIC_CASES_CONTRACT_ID: process.env.NEXT_PUBLIC_CASES_CONTRACT_ID || undefined,
   NEXT_PUBLIC_REGISTRY_CONTRACT_ID: process.env.NEXT_PUBLIC_REGISTRY_CONTRACT_ID || undefined,
+  NEXT_PUBLIC_TOKEN_CONTRACT_ID: process.env.NEXT_PUBLIC_TOKEN_CONTRACT_ID || undefined,
 });
