@@ -10,6 +10,7 @@ export const keys = {
   facilitySummary: (address: string) => ["facility-summary", address] as const,
   earnings: (address: string, limit: number) => ["earnings", address, limit] as const,
   allEarnings: ["earnings"] as const,
+  usdcBalance: (account: string) => ["usdc-balance", account] as const,
   myOffers: (account: string) => ["my-offers", account] as const,
   readerOffers: (address: string) => ["reader-offers", address] as const,
   study: (id: string) => ["study", id] as const,
