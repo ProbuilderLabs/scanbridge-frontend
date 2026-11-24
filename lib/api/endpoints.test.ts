@@ -147,6 +147,26 @@ describe("api", () => {
     expect(second.get("question")).toBe("TB?");
   });
 
+  it("makes a study from finished uploads as JSON", async () => {
+    const fetchMock = vi.fn(async () =>
+      json({ studyId: "s", studyHash: "a".repeat(64), files: 2, duplicate: false }, 201),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await api.studyFromUploads("tok", 1, ["u1", "u2"], {
+      region: " Chest ",
+      question: " ",
+    });
+    expect(result.files).toBe(2);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toMatch(/\/v1\/studies$/);
+    expect(new Headers(init.headers).get("content-type")).toBe("application/json");
+    expect(JSON.parse(init.body as string)).toEqual({
+      modality: 1,
+      uploads: ["u1", "u2"],
+      region: "Chest",
+    });
+  });
+
   it("reads the study behind a case and a file's bytes with the token", async () => {
     const fetchMock = vi.fn(async (url: string) =>
       url.endsWith("/files/0")
