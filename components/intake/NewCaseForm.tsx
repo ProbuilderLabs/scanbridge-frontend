@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ApiError } from "@/lib/api/http";
 import type { OpenCaseStep } from "@/lib/chain/open-case";
 import { formatWindow, MIN_PRICE, TIERS } from "@/lib/chain/tiers";
 import { cx } from "@/lib/cx";
@@ -13,6 +14,7 @@ import type { Rect } from "@/lib/intake/image";
 import type { CaseDraft, PendingCase } from "@/lib/intake/pending";
 import { finalizeFile, type PreparedFile, prepareFile, readyToSend } from "@/lib/intake/prepare";
 import { MODALITIES } from "@/lib/modalities";
+import { useOnline } from "@/lib/useOnline";
 import { DropZone, FileList } from "./FileList";
 import { RedactionEditor } from "./RedactionEditor";
 
@@ -57,7 +59,11 @@ const STAGE_LABEL: Record<Stage, string> = {
 type Phase =
   | { kind: "editing" }
   | { kind: "working"; stage: Stage }
-  | { kind: "failed"; message: string; declined: boolean };
+  /** `offline`: the connection dropped, so it is tried again once it is back. */
+  | { kind: "failed"; message: string; declined: boolean; offline: boolean };
+
+type Step = 1 | 2 | 3;
+const STEP_TITLE: Record<Step, string> = { 1: "What needs reading", 2: "Files", 3: "Pay" };
 
 function priceError(text: string): string | null {
   try {
@@ -90,6 +96,9 @@ export function NewCaseForm({
   const [boxes, setBoxes] = useState<Record<string, Rect[]>>({});
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [phase, setPhase] = useState<Phase>({ kind: "editing" });
+  // Phones show one step at a time; wider screens show everything.
+  const [step, setStep] = useState<Step>(resume ? 3 : 1);
+  const online = useOnline();
   const [sent, setSent] = useState<number | null>(null);
   const [begun, setBegun] = useState(resume !== null);
   // What already landed, so a retry continues instead of paying twice.
@@ -197,10 +206,22 @@ export function NewCaseForm({
       setPhase({
         kind: "failed",
         declined,
+        offline: error instanceof ApiError && error.status === 0,
         message: error instanceof Error ? error.message : "Something went wrong.",
       });
     }
   };
+
+  // Carry on by itself when the connection comes back.
+  const resumeWhenOnline = useRef(() => {});
+  resumeWhenOnline.current = () => {
+    if (phase.kind === "failed" && phase.offline) void submit();
+  };
+  useEffect(() => {
+    const on = () => resumeWhenOnline.current();
+    window.addEventListener("online", on);
+    return () => window.removeEventListener("online", on);
+  }, []);
 
   const discard = async () => {
     await actions.discard();
@@ -226,24 +247,27 @@ export function NewCaseForm({
     <div className="mx-auto max-w-[1100px]">
       <title>New case · ScanBridge</title>
       <h1 className="text-3xl font-bold text-slate-900">New case</h1>
+      <p className="mt-1 text-sm font-semibold text-teal-800 sm:hidden">
+        Step {step} of 3 · {STEP_TITLE[step]}
+      </p>
       <p className="mt-1 max-w-2xl text-slate-600">
         Patient details are removed in this browser before anything is sent. The reader only sees
         the scan and your question.
       </p>
       {resume && (
-        <Card className="mt-6 border-amber-300 bg-amber-50 p-5">
+        <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-5">
           <h2 className="font-semibold text-slate-900">Unfinished on this device</h2>
           <p className="mt-1 text-sm text-slate-700">
             {resume.caseId
               ? `Paid as case #${resume.caseId}. The study still needs attaching to it.`
               : `Started ${new Date(resume.savedAt).toLocaleString()}. Nothing has been paid yet. It carries on from where it stopped.`}
           </p>
-        </Card>
+        </div>
       )}
 
       <div className="mt-6 flex flex-wrap gap-6">
         <section className="flex min-w-0 flex-[999_1_520px] flex-col gap-6">
-          <Card className="p-6">
+          <Card className={cx("p-6", step !== 1 && "max-sm:hidden")}>
             <h2 className="text-lg font-semibold text-slate-900">1. What needs reading</h2>
             <fieldset className="mt-4" disabled={locked}>
               <legend className="text-sm font-semibold text-slate-700">Study</legend>
@@ -325,7 +349,7 @@ export function NewCaseForm({
           </Card>
 
           {resume ? (
-            <Card className="p-6">
+            <Card className={cx("p-6", step !== 2 && "max-sm:hidden")}>
               <h2 className="text-lg font-semibold text-slate-900">2. Files</h2>
               <p className="mt-1 text-sm text-slate-600">
                 {resume.studyId
@@ -342,7 +366,7 @@ export function NewCaseForm({
               </ul>
             </Card>
           ) : (
-            <Card className="p-6">
+            <Card className={cx("p-6", step !== 2 && "max-sm:hidden")}>
               <h2 className="text-lg font-semibold text-slate-900">2. Files</h2>
               <div className="mt-4">
                 <DropZone
@@ -370,7 +394,7 @@ export function NewCaseForm({
 
         <aside className="flex flex-[1_1_340px] flex-col gap-6">
           {selectedFile && selectedFile.review !== "clean" && !selectedFile.problem && (
-            <Card className="p-6">
+            <Card className={cx("p-6", step !== 2 && "max-sm:hidden")}>
               <h2 className="font-semibold text-slate-900">Privacy check · {selectedFile.name}</h2>
               {selectedFile.review === "paint" && preview ? (
                 <div className="mt-4">
@@ -404,7 +428,7 @@ export function NewCaseForm({
             </Card>
           )}
 
-          <Card className="p-6">
+          <Card className={cx("p-6", step !== 3 && "max-sm:hidden")}>
             <h2 className="font-semibold text-slate-900">3. Fund the case</h2>
             <dl className="mt-4 space-y-2 text-sm">
               <Row
@@ -430,6 +454,12 @@ export function NewCaseForm({
               </Button>
             )}
             <div aria-live="polite">
+              {!online && (working || phase.kind === "failed") && (
+                <p role="status" className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                  No signal. Nothing is lost, and it carries on by itself when the connection is
+                  back.
+                </p>
+              )}
               {phase.kind === "failed" ? (
                 <p
                   role="alert"
@@ -451,6 +481,27 @@ export function NewCaseForm({
           </Card>
         </aside>
       </div>
+
+      <nav
+        aria-label="Steps"
+        className="sticky bottom-0 -mx-5 mt-6 flex gap-2 border-t border-slate-200 bg-white p-3 sm:hidden"
+      >
+        {step > 1 && !working && (
+          <Button variant="secondary" onClick={() => setStep((s) => (s - 1) as Step)}>
+            Back
+          </Button>
+        )}
+        {step === 1 && (
+          <Button className="flex-1" disabled={!!priceProblem} onClick={() => setStep(2)}>
+            Next: files
+          </Button>
+        )}
+        {step === 2 && (
+          <Button className="flex-1" disabled={!ready} onClick={() => setStep(3)}>
+            Next: pay
+          </Button>
+        )}
+      </nav>
     </div>
   );
 }

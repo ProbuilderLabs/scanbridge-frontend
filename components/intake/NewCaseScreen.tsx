@@ -19,7 +19,14 @@ import { type NewCaseActions, NewCaseForm } from "./NewCaseForm";
 export function NewCaseScreen({ session, me }: { session: Session; me: Me }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const wallet = useMemo(() => walletById(lastWallet() ?? "freighter"), []);
+  // Freighter has no phone browser, so a phone with no remembered wallet uses Albedo.
+  const wallet = useMemo(
+    () =>
+      walletById(
+        lastWallet() ?? (window.matchMedia?.("(pointer: coarse)").matches ? "albedo" : "freighter"),
+      ),
+    [],
+  );
   const contractId = network.casesContractId;
   const [resume, setResume] = useState<PendingCase | null>(() =>
     pendingCases().load(session.account),
