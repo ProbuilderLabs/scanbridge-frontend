@@ -51,6 +51,9 @@ Stellar.
 - New case: patient details are removed in the browser, the facility paints
   over names on photos, and the case is funded with `open_case` signed in its
   own wallet. A failed step retries without uploading or paying twice.
+- Phone upload: one step per screen, a camera button, pinch to zoom while
+  covering names, and Albedo for signing. Files go over resumable uploads, so
+  a dropped signal or a closed tab carries on from the last chunk.
 - Cases list with escrow totals, filters and live deadlines, and a page per
   case with its money and contract history.
 - The signed report, checked against the hash on the contract before it is
@@ -217,12 +220,12 @@ states.
 
 ## Roadmap
 
-| Milestone | Scope                                                                               | Status                                               |
-| --------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| 0         | Design system, landing page, CI                                                     | Done                                                 |
-| 2         | Sign in, facility upload and cases, reader queue, workstation, reports, earnings    | Almost done: phone upload and measurement tools left |
-| 3         | Passkey smart accounts, ECG calipers and template, verifier console, SEP-24 top ups | Next                                                 |
-| 4         | AI preread overlay, disputes in the app, public stats page                          | Planned                                              |
+| Milestone | Scope                                                                               | Status                              |
+| --------- | ----------------------------------------------------------------------------------- | ----------------------------------- |
+| 0         | Design system, landing page, CI                                                     | Done                                |
+| 2         | Sign in, facility upload and cases, reader queue, workstation, reports, earnings    | Almost done: measurement tools left |
+| 3         | Passkey smart accounts, ECG calipers and template, verifier console, SEP-24 top ups | Next                                |
+| 4         | AI preread overlay, disputes in the app, public stats page                          | Planned                             |
 
 Compressed DICOM (JPEG, JPEG 2000) is offered as a file to open elsewhere
 until the viewer can decode it.
