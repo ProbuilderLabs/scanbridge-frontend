@@ -1,6 +1,7 @@
 # ScanBridge frontend
 
 [![CI](https://github.com/ProbuilderLabs/scanbridge-frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/ProbuilderLabs/scanbridge-frontend/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/demo-live-0F766E.svg)](https://scanbridge-frontend.vercel.app)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-7D00FF.svg)](https://github.com/ProbuilderLabs/scanbridge-contracts#deployments)
 [![Next.js 16](https://img.shields.io/badge/Next.js-16-000000.svg)](https://nextjs.org)
@@ -10,6 +11,10 @@ Facility portal, reader workstation and public site for **ScanBridge**, an
 open network that gets medical scans and tracings read by verified
 specialists anywhere in the world, with escrow and instant USDC payouts on
 Stellar.
+
+**Live demo:** [scanbridge-frontend.vercel.app](https://scanbridge-frontend.vercel.app)
+on Stellar testnet, backed by the API at
+[scanbridge-api.onrender.com](https://scanbridge-api.onrender.com/readyz).
 
 | Repo                                                                           | What it holds                                    |
 | ------------------------------------------------------------------------------ | ------------------------------------------------ |
@@ -205,6 +210,23 @@ The public site works on its own. The portals need the API on
 `NEXT_PUBLIC_API_URL`, and the account you sign in with must be registered
 and verified in the registry (the contracts repo's `seed-testnet.sh` sets up
 demo accounts).
+
+### Deploy on Vercel
+
+Import the repository in Vercel; it finds Next.js and pnpm on its own. Before
+the first deploy, set these for Production and Preview:
+
+| Variable                       | Value                                              |
+| ------------------------------ | -------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`          | The API's public address, without a trailing slash |
+| `NEXT_PUBLIC_STELLAR_NETWORK`  | `testnet`                                          |
+| `NEXT_PUBLIC_AUTH_SIGNING_KEY` | Public key of the API's `AUTH_SIGNING_SECRET`      |
+
+These are built into the pages, so redeploy after changing any of them. The API
+must list the site's address in `CORS_ORIGINS` and its host in
+`AUTH_HOME_DOMAIN`; the backend's
+[DEPLOY.md](https://github.com/ProbuilderLabs/scanbridge-backend/blob/main/DEPLOY.md)
+covers both sides.
 
 ## Configuration
 
