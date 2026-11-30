@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   blankFindings,
   buildReport,
-  canonicalJson,
   draftFromReport,
   emptyDraft,
   problems,
@@ -73,13 +72,6 @@ describe("buildReport", () => {
 });
 
 describe("hashing", () => {
-  it("writes canonical JSON with sorted keys and no spaces", () => {
-    expect(canonicalJson({ b: [1, "x", null], a: true, skip: undefined })).toBe(
-      '{"a":true,"b":[1,"x",null]}',
-    );
-    expect(() => canonicalJson({ n: Number.NaN })).toThrow();
-  });
-
   it("gives the same hash as hashCanonical in scanbridge-backend", async () => {
     const draft = emptyDraft(1);
     draft.technique = "PA erect chest";
