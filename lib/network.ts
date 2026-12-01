@@ -7,6 +7,7 @@ const NETWORKS = {
     casesContractId: undefined,
     registryContractId: undefined,
     tokenContractId: undefined,
+    usdcIssuer: undefined,
     explorer: undefined,
   },
   testnet: {
@@ -17,6 +18,7 @@ const NETWORKS = {
     registryContractId: "CBGYJ4IZRCXSBH37LJGBG5SCCXYIUEZ2DSOG3YYSZNLOZIGSSEB5VXSW",
     // Circle's testnet USDC, the token the testnet cases contract escrows.
     tokenContractId: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    usdcIssuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
     explorer: "https://stellar.expert/explorer/testnet",
   },
 } as const;
@@ -31,6 +33,8 @@ export const network = {
   casesContractId: publicEnv.NEXT_PUBLIC_CASES_CONTRACT_ID ?? chosen.casesContractId,
   registryContractId: publicEnv.NEXT_PUBLIC_REGISTRY_CONTRACT_ID ?? chosen.registryContractId,
   tokenContractId: publicEnv.NEXT_PUBLIC_TOKEN_CONTRACT_ID ?? chosen.tokenContractId,
+  /** Issuer of the USDC asset, for adding a trustline; none on a local network. */
+  usdcIssuer: chosen.usdcIssuer as string | undefined,
   explorer: chosen.explorer as string | undefined,
 };
 
