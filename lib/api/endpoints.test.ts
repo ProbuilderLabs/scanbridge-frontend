@@ -279,4 +279,32 @@ describe("api", () => {
     stub({ ...base, acknowledgedAt: "2026-12-08T03:00:00.000Z", acknowledgedBy: "GFAC" });
     expect((await api.getReport("tok", "1050")).acknowledgedBy).toBe("GFAC");
   });
+
+  it("asks whether sign ups are approved straight away", async () => {
+    const url = stub({ autoApprove: true });
+    expect(await api.onboardingInfo()).toEqual({ autoApprove: true });
+    expect(url()).toMatch(/\/v1\/onboarding$/);
+  });
+
+  it("sends the profile after registering, and explains a mismatch", async () => {
+    const profile = { role: "facility", name: "Lagos Harbour", country: "NG" } as const;
+    const fetchMock = vi.fn(async () => json({ status: "Active" }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await api.submitOnboarding("tok", profile)).toEqual({ status: "Active" });
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual(profile);
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer tok");
+
+    vi.stubGlobal("fetch", async () =>
+      json(
+        { error: "mismatch", reason: "profile does not match the registered profile hash" },
+        422,
+      ),
+    );
+    await expect(api.submitOnboarding("tok", profile)).rejects.toMatchObject({
+      status: 422,
+      code: "mismatch",
+    });
+  });
 });

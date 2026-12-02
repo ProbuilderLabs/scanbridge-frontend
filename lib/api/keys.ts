@@ -3,6 +3,7 @@ import type { CaseFilters } from "./endpoints";
 /** Query keys in one place, so invalidation always hits the right entries. */
 export const keys = {
   me: (account: string | null) => ["me", account] as const,
+  onboardingInfo: ["onboarding-info"] as const,
   cases: (filters: CaseFilters) => ["cases", filters] as const,
   allCases: ["cases"] as const,
   case: (id: string) => ["case", id] as const,

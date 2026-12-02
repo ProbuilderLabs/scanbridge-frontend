@@ -1,6 +1,7 @@
 // One function per backend route. Each validates the answer with its schema.
 import { z } from "zod";
 import type { CaseStatus } from "@/lib/domain";
+import type { Profile } from "@/lib/onboarding/profile";
 import { request, requestBytes } from "./http";
 import {
   acknowledgementSchema,
@@ -12,6 +13,8 @@ import {
   facilitySummarySchema,
   meSchema,
   myOfferSchema,
+  onboardingInfoSchema,
+  onboardingResultSchema,
   type Report,
   readerOfferSchema,
   readerSchema,
@@ -45,6 +48,13 @@ export const api = {
     request("/v1/auth", sessionSchema, { method: "POST", body: { transaction } }),
 
   me: (token: string, signal?: AbortSignal) => request("/v1/me", meSchema, { token, signal }),
+
+  onboardingInfo: (signal?: AbortSignal) =>
+    request("/v1/onboarding", onboardingInfoSchema, { signal }),
+
+  /** After registering onchain: the API checks the profile hashes to the onchain record. */
+  submitOnboarding: (token: string, profile: Profile) =>
+    request("/v1/onboarding", onboardingResultSchema, { method: "POST", body: profile, token }),
 
   listCases: ({ facility, reader, status, before, limit }: CaseFilters, signal?: AbortSignal) => {
     const statuses = typeof status === "string" ? status : status?.join(",");
