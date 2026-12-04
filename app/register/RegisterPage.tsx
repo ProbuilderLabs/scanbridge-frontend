@@ -20,7 +20,7 @@ import {
   profileHash,
   savePendingProfile,
 } from "@/lib/onboarding/profile";
-import { walletById } from "@/lib/wallet";
+import { type WalletAdapter, walletById } from "@/lib/wallet";
 import { lastWallet } from "@/lib/wallet/last-used";
 
 const FAUCET = "https://faucet.circle.com";
@@ -34,7 +34,9 @@ export function RegisterPage() {
     queryKey: keys.onboardingInfo,
     queryFn: ({ signal }) => api.onboardingInfo(signal),
   });
-  const [wallet] = useState(() => walletById(lastWallet() ?? "freighter"));
+  // The wallet the account signed in with; storage is only readable in the browser.
+  const [wallet, setWallet] = useState<WalletAdapter | null>(null);
+  useEffect(() => setWallet(walletById(lastWallet() ?? "freighter")), []);
 
   useEffect(() => {
     if (status === "signed-out") router.replace("/sign-in?next=/register");
@@ -46,7 +48,7 @@ export function RegisterPage() {
 
   const actions = useMemo<RegisterActions | null>(() => {
     const registry = network.registryContractId;
-    if (!account || !token || !registry) return null;
+    if (!account || !token || !registry || !wallet) return null;
     const base = { server: rpcServer(), wallet, networkPassphrase: network.passphrase };
     const refreshMe = () => void queryClient.invalidateQueries({ queryKey: keys.me(account) });
     return {
@@ -108,7 +110,7 @@ export function RegisterPage() {
       </div>
     );
   }
-  if (!me.data || !info.data || !actions || !account) {
+  if (!me.data || !info.data || !actions || !account || !wallet) {
     return (
       <p role="status" className="flex items-center gap-3 text-slate-600">
         <span
