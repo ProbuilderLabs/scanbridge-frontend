@@ -55,7 +55,7 @@ export default async function Home() {
               <ButtonLink href="/sign-in" size="lg">
                 Send your first case
               </ButtonLink>
-              <a href="/sign-in" className="font-semibold text-teal-700 hover:text-teal-800">
+              <a href="/register" className="font-semibold text-teal-700 hover:text-teal-800">
                 Read as a specialist
               </a>
             </div>
