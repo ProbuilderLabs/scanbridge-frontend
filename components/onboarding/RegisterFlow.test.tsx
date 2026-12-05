@@ -182,7 +182,11 @@ describe("RegisterFlow", () => {
         throw new ApiError(422, "mismatch", "profile does not match");
       }),
     });
-    setup({ actions: acts, pending: facilityProfile });
+    setup({
+      actions: acts,
+      me: { ...empty, facility: facilityRecord("Pending") },
+      pending: facilityProfile,
+    });
     expect(await screen.findByRole("alert")).toHaveTextContent(/do not match the ones this wallet/);
     fireEvent.click(screen.getByRole("button", { name: "Edit details" }));
     expect(screen.getByLabelText("Facility name")).toBeInTheDocument();
@@ -230,7 +234,10 @@ describe("initialView", () => {
       name: "done",
       role: "facility",
     });
-    expect(initialView(empty, facilityProfile)).toMatchObject({ name: "approving" });
+    expect(
+      initialView({ ...empty, facility: facilityRecord("Pending") }, facilityProfile),
+    ).toMatchObject({ name: "approving" });
+    expect(initialView(empty, facilityProfile)).toEqual({ name: "choose" });
     expect(initialView({ ...empty, facility: facilityRecord("Pending") }, null)).toEqual({
       name: "waiting",
       role: "facility",
