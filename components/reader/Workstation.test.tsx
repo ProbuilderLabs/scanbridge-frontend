@@ -6,6 +6,7 @@ import type { Me, Report, Session, Study } from "@/lib/api/schemas";
 import { ChainError } from "@/lib/chain/send";
 import { loadDraft, saveDraft } from "@/lib/report/drafts";
 import { emptyDraft, reportHash } from "@/lib/report/model";
+import { loadMeasures, measureKey, saveMeasures } from "@/lib/viewer/measure-store";
 import { makeCase, READER } from "@/test/fixtures";
 import { Workstation, type WorkstationActions } from "./Workstation";
 
@@ -130,6 +131,34 @@ describe("Workstation", () => {
     );
     expect(impression()).toBeDisabled();
     expect(loadDraft(READER, "1050")).toBeNull();
+  });
+
+  it("adds a measurement to the findings and forgets measurements once signed", async () => {
+    const key = measureKey(READER, "1050", 0);
+    saveMeasures(key, {
+      measurements: [
+        {
+          id: "m1",
+          kind: "length",
+          name: "Length 1",
+          points: [
+            { x: 0, y: 0 },
+            { x: 30, y: 40 },
+          ],
+        },
+      ],
+      calibration: null,
+    });
+    setup();
+    fireEvent.change(await screen.findByLabelText("Lungs"), { target: { value: "Clear" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Add to report" }));
+    expect(screen.getByLabelText("Lungs")).toHaveValue("Clear. Length 1: 50 px (image 1)");
+
+    fireEvent.change(impression(), { target: { value: "Normal." } });
+    sign();
+    expect(await screen.findByText(/Report submitted/)).toBeInTheDocument();
+    expect(loadMeasures(key).measurements).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Add to report" })).toBeNull();
   });
 
   it("signs nothing when the server's hash differs", async () => {
