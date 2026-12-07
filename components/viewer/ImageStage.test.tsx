@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Raster } from "@/lib/viewer/raster";
 import { ImageStage } from "./ImageStage";
 
@@ -73,5 +73,118 @@ describe("ImageStage", () => {
   it("says when only the first frame is shown", () => {
     setup(3);
     expect(screen.getByText("Frame 1 of 3 shown")).toBeInTheDocument();
+  });
+});
+
+describe("ImageStage measurements", () => {
+  // jsdom lays nothing out, so the 200 × 100 image sits at 1:1 with its centre
+  // on the stage's top left corner: screen (0, 0) is image pixel (100, 50).
+  const big: Raster = { ...raster, width: 200, height: 100, data: new Float32Array(20000) };
+  const drawWith = (from: [number, number], to: [number, number]) => {
+    fireEvent.pointerDown(stage(), { button: 0, clientX: from[0], clientY: from[1], pointerId: 1 });
+    fireEvent.pointerMove(stage(), { clientX: to[0], clientY: to[1], pointerId: 1 });
+    fireEvent.pointerUp(stage(), { clientX: to[0], clientY: to[1], pointerId: 1 });
+  };
+  const click = (x: number, y: number) => {
+    fireEvent.pointerDown(stage(), { button: 0, clientX: x, clientY: y, pointerId: 1 });
+    fireEvent.pointerUp(stage(), { clientX: x, clientY: y, pointerId: 1 });
+  };
+  const panel = () => within(screen.getByRole("region", { name: "Measurements" }));
+
+  beforeEach(() => localStorage.clear());
+
+  it("measures a length in pixels, or in mm with the file's spacing", () => {
+    const { unmount } = render(<ImageStage raster={big} frames={1} watermark="w" />);
+    fireEvent.click(screen.getByRole("button", { name: "Length" }));
+    expect(panel().getByText("No scale yet")).toBeInTheDocument();
+    drawWith([0, 0], [30, 40]);
+    expect(panel().getByLabelText("Name of Length 1")).toHaveValue("Length 1");
+    expect(panel().getByText("50 px")).toBeInTheDocument();
+    unmount();
+
+    render(
+      <ImageStage
+        raster={{ ...big, spacing: { x: 0.5, y: 0.5, source: "patient" } }}
+        frames={1}
+        watermark="w"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Length" }));
+    drawWith([0, 0], [30, 40]);
+    expect(panel().getByText("25.0 mm")).toBeInTheDocument();
+    expect(panel().getByText("0.5 mm per pixel, from the file")).toBeInTheDocument();
+  });
+
+  it("measures an angle from three clicks and ignores a press that does not move", () => {
+    render(<ImageStage raster={big} frames={1} watermark="w" />);
+    fireEvent.click(screen.getByRole("button", { name: "Length" }));
+    click(5, 5);
+    expect(panel().getByText("No measurements on this image yet.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Angle" }));
+    click(10, 0);
+    click(0, 0);
+    click(0, 10);
+    expect(panel().getByLabelText("Name of Angle 1")).toBeInTheDocument();
+    expect(panel().getByText("90°")).toBeInTheDocument();
+  });
+
+  it("sets a scale from a drawn line, then reads ECG calipers in ms and bpm", () => {
+    render(<ImageStage raster={big} frames={1} watermark="w" />);
+    fireEvent.click(screen.getByRole("button", { name: "Set scale" }));
+    drawWith([0, 0], [80, 0]);
+    const form = within(screen.getByRole("form", { name: "Set the scale" }));
+    fireEvent.change(form.getByLabelText("Known length (mm)"), { target: { value: "0" } });
+    fireEvent.click(form.getByRole("button", { name: "Save scale" }));
+    expect(form.getByRole("alert")).toHaveTextContent("more than 0");
+    fireEvent.change(form.getByLabelText("Known length (mm)"), { target: { value: "20" } });
+    fireEvent.click(form.getByRole("button", { name: "Save scale" }));
+    expect(panel().getByText("0.25 mm per pixel, set by you")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Calipers" }));
+    drawWith([0, 0], [80, 3]);
+    expect(panel().getByText("800 ms · 75 bpm")).toBeInTheDocument();
+    drawWith([0, 0], [2, -8]);
+    expect(panel().getByText("0.20 mV")).toBeInTheDocument();
+
+    fireEvent.click(panel().getByRole("button", { name: "Clear this scale" }));
+    expect(panel().getByText("80 px")).toBeInTheDocument();
+  });
+
+  it("cancels a drawing with Escape", () => {
+    render(<ImageStage raster={big} frames={1} watermark="w" />);
+    fireEvent.click(screen.getByRole("button", { name: "Angle" }));
+    click(10, 0);
+    fireEvent.keyDown(stage(), { key: "Escape" });
+    click(0, 0);
+    expect(panel().getByText("No measurements on this image yet.")).toBeInTheDocument();
+  });
+
+  it("keeps measurements on the device and adds them to the report", () => {
+    const onAdd = vi.fn();
+    const measure = {
+      storageKey: "scanbridge.measure.GREADER.7.1",
+      image: 2,
+      report: { targets: ["Lungs", "Pleura"], onAdd },
+    };
+    const { unmount } = render(
+      <ImageStage raster={big} frames={1} watermark="w" measure={measure} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Length" }));
+    drawWith([0, 0], [30, 40]);
+    fireEvent.change(panel().getByLabelText("Name of Length 1"), {
+      target: { value: "Effusion depth" },
+    });
+    fireEvent.change(panel().getByLabelText("Add to"), { target: { value: "Pleura" } });
+    fireEvent.click(panel().getByRole("button", { name: "Add to report" }));
+    expect(onAdd).toHaveBeenCalledWith("Pleura", "Effusion depth: 50 px (image 2)");
+    expect(panel().getByRole("status")).toHaveTextContent("Effusion depth added to Pleura.");
+    unmount();
+
+    render(<ImageStage raster={big} frames={1} watermark="w" measure={measure} />);
+    expect(panel().getByLabelText("Name of Effusion depth")).toBeInTheDocument();
+    fireEvent.click(panel().getByRole("button", { name: "Delete Effusion depth" }));
+    expect(screen.queryByRole("region", { name: "Measurements" })).toBeNull();
+    expect(localStorage.getItem(measure.storageKey)).toBeNull();
   });
 });
