@@ -10,6 +10,7 @@ import { type CaseStatus, isClosed } from "@/lib/domain";
 import { shortAddress } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
 import { CaseDetail } from "./CaseDetail";
+import { CaseTimeline } from "./CaseTimeline";
 import { ReportPending, ReportView } from "./ReportView";
 
 /** States in which the report hash is onchain, so the facility may read it. */
@@ -95,6 +96,7 @@ export function CaseScreen({ id, account, token }: { id: string; account: string
       detail={detail.data}
       reader={reader.data?.reader ?? null}
       now={now}
+      timeline={<CaseTimeline caseId={id} token={token} />}
       report={
         !reported ? undefined : report.data ? (
           <ReportView

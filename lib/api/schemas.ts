@@ -216,3 +216,32 @@ export type CriticalAlert = z.infer<typeof criticalAlertSchema>;
 export const onboardingInfoSchema = z.object({ autoApprove: z.boolean() });
 
 export const onboardingResultSchema = z.object({ status: recordStatus });
+
+export const chainHistoryEventSchema = z.object({
+  source: z.literal("chain"),
+  kind: z.string(),
+  time: z.string(),
+  txHash: z.string(),
+});
+
+export const agentHistoryActionSchema = z.object({
+  source: z.literal("agent"),
+  agent: z.string(),
+  decision: z.string(),
+  reason: z.string(),
+  time: z.string(),
+  txHash: z.string().nullable(),
+});
+
+export const caseHistoryItemSchema = z.discriminatedUnion("source", [
+  chainHistoryEventSchema,
+  agentHistoryActionSchema,
+]);
+
+export const caseHistorySchema = z.object({
+  caseId: z.string(),
+  events: z.array(caseHistoryItemSchema),
+});
+
+export type CaseHistoryItem = z.infer<typeof caseHistoryItemSchema>;
+export type CaseHistory = z.infer<typeof caseHistorySchema>;

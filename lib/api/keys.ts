@@ -7,6 +7,7 @@ export const keys = {
   cases: (filters: CaseFilters) => ["cases", filters] as const,
   allCases: ["cases"] as const,
   case: (id: string) => ["case", id] as const,
+  caseHistory: (id: string) => ["case-history", id] as const,
   reader: (address: string) => ["reader", address] as const,
   facilitySummary: (address: string) => ["facility-summary", address] as const,
   earnings: (address: string, limit: number) => ["earnings", address, limit] as const,

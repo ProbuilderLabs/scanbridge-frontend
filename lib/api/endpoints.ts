@@ -6,6 +6,7 @@ import { request, requestBytes } from "./http";
 import {
   acknowledgementSchema,
   caseDetailSchema,
+  caseHistorySchema,
   caseListSchema,
   challengeSchema,
   criticalAlertSchema,
@@ -168,6 +169,12 @@ export const api = {
     request(`/v1/cases/${encodeURIComponent(caseId)}/report/acknowledge`, acknowledgementSchema, {
       method: "POST",
       token,
+    }),
+
+  caseHistory: (token: string, caseId: string, signal?: AbortSignal) =>
+    request(`/v1/cases/${encodeURIComponent(caseId)}/history`, caseHistorySchema, {
+      token,
+      signal,
     }),
 
   criticalAlerts: (token: string, signal?: AbortSignal) =>

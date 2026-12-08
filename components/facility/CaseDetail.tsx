@@ -20,10 +20,12 @@ export interface CaseDetailProps {
   now: Date;
   /** The report text, once its hash is onchain and the API has opened it. */
   report?: ReactNode;
+  /** Live event timeline from GET /v1/cases/:id/history. */
+  timeline?: ReactNode;
 }
 
 /** One case as its facility sees it: where it stands, the money and the record. */
-export function CaseDetail({ detail, reader, now, report }: CaseDetailProps) {
+export function CaseDetail({ detail, reader, now, report, timeline }: CaseDetailProps) {
   const c = detail.case;
   const readerName = reader?.displayName ?? null;
   return (
@@ -53,7 +55,7 @@ export function CaseDetail({ detail, reader, now, report }: CaseDetailProps) {
         </div>
         <aside className="flex flex-[1_1_360px] flex-col gap-6">
           <Money detail={detail} now={now} />
-          <Timeline detail={detail} readerName={readerName} />
+          {timeline ?? <Timeline detail={detail} readerName={readerName} />}
         </aside>
       </div>
     </div>
@@ -70,6 +72,8 @@ function Progress({
   readerName: string | null;
   now: Date;
   report?: ReactNode;
+  /** Live event timeline from GET /v1/cases/:id/history. */
+  timeline?: ReactNode;
 }) {
   const c = detail.case;
   const deadline = nextDeadline(c, now);
