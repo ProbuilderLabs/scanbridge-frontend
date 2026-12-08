@@ -104,6 +104,24 @@ export const api = {
     return request("/v1/studies", uploadResultSchema, { method: "POST", body: form, token });
   },
 
+  /** Turns finished resumable uploads into a study, files in the order given. */
+  studyFromUploads: (
+    token: string,
+    modality: number,
+    uploads: readonly string[],
+    brief: { region?: string; question?: string } = {},
+  ) =>
+    request("/v1/studies", uploadResultSchema, {
+      method: "POST",
+      token,
+      body: {
+        modality,
+        uploads,
+        region: brief.region?.trim() || undefined,
+        question: brief.question?.trim() || undefined,
+      },
+    }),
+
   linkStudy: (token: string, studyId: string, caseId: string) =>
     request(
       `/v1/studies/${encodeURIComponent(studyId)}/case`,
