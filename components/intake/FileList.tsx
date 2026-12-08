@@ -61,6 +61,25 @@ export function DropZone({
           }}
         />
       </label>
+      <label
+        className={cx(
+          "mt-3 flex min-h-12 cursor-pointer items-center justify-center rounded-lg bg-teal-700 px-4 font-semibold text-white hover:bg-teal-800 sm:hidden",
+          disabled && "pointer-events-none opacity-50",
+        )}
+      >
+        Take a photo
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          disabled={disabled}
+          className="sr-only"
+          onChange={(e) => {
+            onFiles([...(e.target.files ?? [])]);
+            e.target.value = "";
+          }}
+        />
+      </label>
     </div>
   );
 }
