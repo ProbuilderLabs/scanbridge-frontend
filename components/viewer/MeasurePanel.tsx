@@ -80,7 +80,7 @@ export function MeasurePanel({
   return (
     <section
       aria-label="Measurements"
-      className="flex max-h-56 flex-col gap-3 overflow-y-auto border-night-line bg-night px-4 py-3 sm:max-h-none sm:w-80 sm:border-l"
+      className="flex max-h-60 flex-none flex-col gap-3 overflow-y-auto border-t border-night-line bg-night px-4 py-3 2xl:max-h-none 2xl:w-80 2xl:border-t-0 2xl:border-l"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-semibold text-slate-50">Measurements</h2>

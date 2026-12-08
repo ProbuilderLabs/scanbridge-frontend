@@ -48,6 +48,7 @@ export function MeasureLayer({
     const color = kind === "calibrate" ? AMBER : TEAL;
     let body: ReactNode;
     let at: Point;
+    let anchor: "start" | "end" = "start";
     if (kind === "angle") {
       body = (
         <>
@@ -106,7 +107,9 @@ export function MeasureLayer({
           ))}
         </>
       );
-      at = { x: (a.x + b.x) / 2 + tx * 12, y: (a.y + b.y) / 2 + ty * 12 };
+      at = { x: (a.x + b.x) / 2 + tx * 12, y: (a.y + b.y) / 2 + ty * 12 + 4 };
+      // A label left of the line ends at it rather than running across it.
+      if (tx < -0.3) anchor = "end";
     }
     return (
       <g key={key} data-testid="measurement">
@@ -119,6 +122,7 @@ export function MeasureLayer({
         {label && (
           <text
             x={at.x}
+            textAnchor={anchor}
             y={at.y}
             fill={kind === "calibrate" ? "#fef3c7" : "#ccfbf1"}
             stroke="#020617"
