@@ -26,18 +26,27 @@ Milestone 2 in progress. Working now:
 
 - Reader queue: live offers with the facility's question, claiming in the
   reader's wallet, cases in progress and the availability switch.
+- Reader workstation: the study beside a structured report. Uncompressed
+  DICOM is drawn in the browser with window and level, zoom, pan and invert;
+  photos and PDFs open too. Drafts stay on the device, and signing puts the
+  report hash onchain with `submit_report` from the reader's wallet.
+- The facility's case page opens the signed report, flags a critical
+  finding and checks the text against the hash on the contract.
 
-The reader workstation and earnings come next.
+Reader earnings, a critical finding acknowledgement and measurement tools
+come next. Compressed DICOM (JPEG, JPEG 2000) is offered as a file to open
+elsewhere until the viewer can decode it.
 
 ## Routes
 
-| Route       | Who                                               | Milestone |
-| ----------- | ------------------------------------------------- | --------- |
-| `/`         | Everyone                                          | 0         |
-| `/sign-in`  | Everyone with a wallet                            | 2         |
-| `/facility` | Radiographers, facility admins, doctors of record | 2         |
-| `/reader`   | Verified specialists                              | 2         |
-| `/verify`   | Credential verifiers                              | 3         |
+| Route                | Who                                               | Milestone |
+| -------------------- | ------------------------------------------------- | --------- |
+| `/`                  | Everyone                                          | 0         |
+| `/sign-in`           | Everyone with a wallet                            | 2         |
+| `/facility`          | Radiographers, facility admins, doctors of record | 2         |
+| `/reader`            | Verified specialists                              | 2         |
+| `/reader/cases/[id]` | The reader holding the case                       | 2         |
+| `/verify`            | Credential verifiers                              | 3         |
 
 ## Quick start
 
@@ -67,7 +76,9 @@ Nothing that identifies a patient leaves the browser.
   XMP and PNG text, and the facility paints over names before sending.
 - PDFs, and DICOM that says text is burned into the pixels, need the facility
   to confirm they are clean, because they cannot be painted over here.
-- The clinical question is sealed by the API with the study's own key.
+- The clinical question and the report are sealed by the API with the
+  study's own key. Report drafts stay on the reader's device and are
+  removed once signed or after two weeks.
 
 ## Checks
 
@@ -81,9 +92,9 @@ pnpm build      # production build
 ## Stack
 
 Next.js 16 (App Router), React 19, Tailwind CSS 4, TanStack Query, zod,
-Vitest, Stellar SDK, Freighter API and Albedo. Deidentification is our own
-code with no extra dependency. Coming next: Smart Account Kit for passkey
-wallets and Cornerstone3D for DICOM viewing in the reader workstation.
+Vitest, Stellar SDK, Freighter API and Albedo. Deidentification and the
+DICOM viewer are our own code with no extra dependency. Coming next: Smart
+Account Kit for passkey wallets.
 
 ## License
 

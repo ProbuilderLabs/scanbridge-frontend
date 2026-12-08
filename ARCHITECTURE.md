@@ -9,9 +9,14 @@ flowchart LR
 
 ## Rules that shape this app
 
-- **Patient identifiers never leave the browser.** DICOM tags are stripped with
-  dcmjs and burned in text is found with OCR in web workers, before upload. The
-  facility keeps the case to patient link, encrypted with its own key.
+- **Patient identifiers never leave the browser.** Our own DICOM reader
+  (`lib/dicom`) blanks identifying tags in place before upload, photos are
+  redrawn without metadata, and the facility confirms PDFs and burned in text
+  are clean. The facility keeps the case to patient link.
+- **The reader signs a hash their own browser computed.** The report is
+  hashed as canonical JSON in the browser, compared with the hash the API
+  stored, and only then sent to `submit_report`. The facility's page hashes
+  the text again and compares it with the contract.
 - **No seed phrases, no XLM.** Users get passkey smart accounts; network fees are
   sponsored.
 - **Works on a mid range Android phone over a weak connection.** Resumable
@@ -22,7 +27,14 @@ flowchart LR
 ## Layout
 
 ```
-app/          routes: / , /facility, /reader, /verify
-components/   shared UI
-lib/          env parsing, domain constants mirrored from the contracts
+app/                  routes: / , /sign-in, /facility, /reader, /verify
+components/viewer/    study viewer: image stage, file list, PDF and fallback
+components/report/    structured report editor
+components/facility/  cases, case page, report view
+components/reader/    queue, workstation
+lib/dicom/            DICOM Part 10 reader shared by deidentification and viewing
+lib/viewer/           rasters, window and level, zoom and pan, file loading
+lib/report/           templates, canonical hash, drafts on the device
+lib/chain/            contract calls signed in the user's wallet
+lib/api/              typed API client and response schemas
 ```
