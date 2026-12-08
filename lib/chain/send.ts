@@ -59,8 +59,32 @@ export interface ContractCall {
 }
 
 /** Returns the call's result as native JavaScript, and the transaction hash. */
-export async function sendWithWallet(
+export function sendWithWallet(
   call: ContractCall,
+  deps: SendDeps,
+): Promise<{ value: unknown; hash: string }> {
+  return sendOperation(
+    {
+      source: call.source,
+      operation: new Contract(call.contractId).call(call.method, ...call.args),
+      contract: true,
+      explain: call.explain,
+    },
+    deps,
+  );
+}
+
+export interface OperationCall {
+  source: string;
+  operation: xdr.Operation;
+  /** A contract call is simulated first; a classic operation is sent as built. */
+  contract: boolean;
+  explain(code: number | null): string;
+}
+
+/** Sends any one operation signed in the user's wallet. */
+export async function sendOperation(
+  call: OperationCall,
   deps: SendDeps,
 ): Promise<{ value: unknown; hash: string }> {
   deps.onStep?.("prepare");
@@ -77,14 +101,14 @@ export async function sendWithWallet(
     fee: BASE_FEE,
     networkPassphrase: deps.networkPassphrase,
   })
-    .addOperation(new Contract(call.contractId).call(call.method, ...call.args))
+    .addOperation(call.operation)
     // Long enough for a person to read the wallet prompt.
     .setTimeout(300)
     .build();
 
-  let prepared: Transaction;
+  let prepared: Transaction = tx;
   try {
-    prepared = (await deps.server.prepareTransaction(tx)) as Transaction;
+    if (call.contract) prepared = (await deps.server.prepareTransaction(tx)) as Transaction;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (/Error\(Contract/.test(message))
