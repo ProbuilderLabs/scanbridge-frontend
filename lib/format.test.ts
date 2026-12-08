@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatRemaining, formatUsdc, parseUsdc, readerShare, shortAddress } from "./format";
+import {
+  formatDuration,
+  formatRemaining,
+  formatUsdc,
+  parseUsdc,
+  readerShare,
+  shortAddress,
+} from "./format";
 
 describe("formatUsdc", () => {
   it("shows two decimals and groups thousands", () => {
@@ -64,5 +71,14 @@ describe("formatRemaining", () => {
   it("stops at zero", () => {
     expect(formatRemaining(0)).toBe("0:00");
     expect(formatRemaining(-5000)).toBe("0:00");
+  });
+});
+
+describe("formatDuration", () => {
+  it("rounds to a readable unit", () => {
+    expect(formatDuration(20)).toBe("1 min");
+    expect(formatDuration(38 * 60)).toBe("38 min");
+    expect(formatDuration(2.5 * 3600)).toBe("2.5 h");
+    expect(formatDuration(3 * 86_400)).toBe("3 d");
   });
 });

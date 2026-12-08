@@ -1,21 +1,27 @@
-import { MODALITIES, PHASE_LABEL } from "@/lib/modalities";
+import { MODALITIES } from "@/lib/modalities";
+
+const live = MODALITIES.filter((m) => m.phase === "mvp");
+const next = MODALITIES.filter((m) => m.phase === "phase2");
+const later = MODALITIES.filter((m) => m.phase === "phase3");
 
 export function ModalityList() {
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {MODALITIES.map((m) => (
-        <li key={m.key} className="rounded-lg border border-slate-200 bg-white p-4">
-          <p className="font-semibold text-slate-900">{m.label}</p>
-          <p className="text-sm text-slate-600">{m.specialist}</p>
-          <p
-            className={`mt-2 inline-block rounded px-2 py-0.5 text-xs ${
-              m.phase === "mvp" ? "bg-teal-100 text-teal-800" : "bg-slate-100 text-slate-600"
-            }`}
-          >
-            {PHASE_LABEL[m.phase]}
-          </p>
+    <div>
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-4">
+        {live.map((m) => (
+          <li key={m.key} className="rounded-xl border border-slate-200 p-5">
+            <span className="text-[13px] font-semibold text-teal-700">Live now</span>
+            <p className="mt-2 text-[19px] font-semibold">{m.label}</p>
+            <p className="mt-1 text-[15px] text-slate-600">{m.inputs}</p>
+          </li>
+        ))}
+        <li className="rounded-xl border border-slate-200 p-5">
+          <span className="text-[13px] font-semibold text-slate-600">Next</span>
+          <p className="mt-2 text-[19px] font-semibold">{next.map((m) => m.label).join(" and ")}</p>
+          <p className="mt-1 text-[15px] text-slate-600">Obstetric, abdominal and cardiac</p>
         </li>
-      ))}
-    </ul>
+      </ul>
+      <p className="mt-4 text-sm text-slate-600">Later: {later.map((m) => m.label).join(", ")}.</p>
+    </div>
   );
 }
