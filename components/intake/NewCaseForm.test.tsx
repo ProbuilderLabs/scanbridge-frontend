@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api/http";
 import { ChainError } from "@/lib/chain/open-case";
 import type { PendingCase } from "@/lib/intake/pending";
 import { type NewCaseActions, NewCaseForm } from "./NewCaseForm";
@@ -207,5 +208,42 @@ describe("NewCaseForm", () => {
     await waitFor(() => expect(actions.link).toHaveBeenCalledWith("s7", "88"));
     expect(actions.upload).not.toHaveBeenCalled();
     expect(actions.open).not.toHaveBeenCalled();
+  });
+
+  it("walks a phone through one step at a time", async () => {
+    setup();
+    expect(screen.getByText("Step 1 of 3 · What needs reading")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next: files" }));
+    expect(screen.getByText("Step 2 of 3 · Files")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next: pay" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "12 lead ECG" }));
+    addFiles([pdf()]);
+    fireEvent.click(await screen.findByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Next: pay" }));
+    expect(screen.getByText("Step 3 of 3 · Pay")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByText("Step 2 of 3 · Files")).toBeInTheDocument();
+  });
+
+  it("carries on by itself when the connection comes back", async () => {
+    const upload = vi
+      .fn()
+      .mockRejectedValueOnce(new ApiError(0, "network", "Could not reach ScanBridge."))
+      .mockResolvedValueOnce({ studyId: "s1", studyHash: "ab".repeat(32) });
+    const actions = setup({ upload });
+    fireEvent.click(screen.getByRole("button", { name: "12 lead ECG" }));
+    addFiles([pdf()]);
+    fireEvent.click(await screen.findByRole("checkbox"));
+
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    window.dispatchEvent(new Event("offline"));
+    fireEvent.click(fund());
+    expect(await screen.findByText(/No signal. Nothing is lost/)).toBeInTheDocument();
+
+    onLine.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+    await waitFor(() => expect(actions.done).toHaveBeenCalledWith("1051"));
+    expect(upload).toHaveBeenCalledTimes(2);
+    onLine.mockRestore();
   });
 });

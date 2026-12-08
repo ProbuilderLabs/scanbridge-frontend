@@ -3,7 +3,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { api } from "@/lib/api/endpoints";
 import { keys } from "@/lib/api/keys";
 import { cancelUpload } from "@/lib/api/uploads";
@@ -49,7 +48,7 @@ export function PendingCaseCard({ account, token }: { account: string; token: st
 
   if (pending.caseId) {
     return (
-      <Card className="mt-6 border-teal-200 bg-teal-50 p-5">
+      <div className="mt-6 rounded-xl border border-teal-200 bg-teal-50 p-5">
         <h2 className="font-semibold text-slate-900">Finishing up</h2>
         <p className="mt-1 text-sm text-slate-700" aria-live="polite">
           {linking === "done"
@@ -63,7 +62,7 @@ export function PendingCaseCard({ account, token }: { account: string; token: st
             Try again
           </Button>
         )}
-      </Card>
+      </div>
     );
   }
 
@@ -82,7 +81,7 @@ export function PendingCaseCard({ account, token }: { account: string; token: st
 
   const count = pending.files.length;
   return (
-    <Card className="mt-6 border-amber-300 bg-amber-50 p-5">
+    <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-5">
       <h2 className="font-semibold text-slate-900">Unfinished on this device</h2>
       <p className="mt-1 text-sm text-slate-700">
         {count} file{count === 1 ? "" : "s"}, started {new Date(pending.savedAt).toLocaleString()}.
@@ -96,6 +95,6 @@ export function PendingCaseCard({ account, token }: { account: string; token: st
           Discard
         </Button>
       </div>
-    </Card>
+    </div>
   );
 }
