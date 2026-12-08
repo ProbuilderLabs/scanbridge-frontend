@@ -1,0 +1,119 @@
+// Response shapes of scanbridge-backend, validated at the edge so the UI
+// never trusts a field it did not check. Amounts and case ids stay strings
+// (they do not fit in a JS number); timestamps become Dates.
+import { z } from "zod";
+import { CASE_STATUSES, URGENCIES } from "@/lib/domain";
+
+const date = z.iso.datetime().transform((s) => new Date(s));
+const amount = z.string().regex(/^-?\d+$/);
+const address = z.string().min(1);
+const recordStatus = z.enum(["Pending", "Active", "Suspended"]);
+
+export const caseSchema = z.object({
+  id: z.string(),
+  facilityAddress: address,
+  readerAddress: address.nullable(),
+  modality: z.number().int(),
+  jurisdiction: z.string(),
+  urgency: z.enum(URGENCIES),
+  price: amount,
+  status: z.enum(CASE_STATUSES),
+  deadline: date.nullable(),
+  reportHash: z.string().nullable(),
+  readerAmount: amount.nullable(),
+  facilityRefund: amount.nullable(),
+  fee: amount.nullable(),
+  openedAt: date,
+  settledAt: date.nullable(),
+});
+export type Case = z.infer<typeof caseSchema>;
+
+export const caseListSchema = z.object({ cases: z.array(caseSchema), next: z.string().nullable() });
+export type CaseList = z.infer<typeof caseListSchema>;
+
+export const caseDetailSchema = z.object({
+  case: caseSchema,
+  offers: z.array(z.object({ reader: address, until: date })),
+});
+export type CaseDetail = z.infer<typeof caseDetailSchema>;
+
+export const facilitySchema = z.object({
+  accountAddress: address,
+  country: z.string(),
+  status: recordStatus,
+  name: z.string().nullable(),
+  registeredAt: date,
+});
+export type Facility = z.infer<typeof facilitySchema>;
+
+export const readerSchema = z.object({
+  accountAddress: address,
+  status: recordStatus,
+  available: z.boolean(),
+  modalities: z.number().int(),
+  licenseExpiry: date.nullable(),
+  completed: z.number().int(),
+  claimExpired: z.number().int(),
+  disputesLost: z.number().int(),
+  disputesWon: z.number().int(),
+  displayName: z.string().nullable(),
+  timezone: z.string(),
+  registeredAt: date,
+});
+export type Reader = z.infer<typeof readerSchema>;
+
+export const meSchema = z.object({
+  account: address,
+  facility: facilitySchema.nullable(),
+  reader: readerSchema.nullable(),
+});
+export type Me = z.infer<typeof meSchema>;
+
+export const readerOfferSchema = z.object({
+  caseId: z.string(),
+  modality: z.number().int(),
+  jurisdiction: z.string(),
+  urgency: z.enum(URGENCIES),
+  price: amount,
+  claimBy: date.nullable(),
+  until: date,
+});
+export type ReaderOffer = z.infer<typeof readerOfferSchema>;
+
+export const challengeSchema = z.object({
+  transaction: z.string(),
+  network_passphrase: z.string(),
+});
+
+export const sessionSchema = z.object({ token: z.string(), account: address, expiresAt: date });
+export type Session = z.infer<typeof sessionSchema>;
+
+export const manifestSchema = z.object({
+  version: z.literal(1),
+  modality: z.number().int(),
+  files: z.array(
+    z.object({
+      index: z.number().int(),
+      kind: z.enum(["dicom", "jpeg", "png", "pdf"]),
+      bytes: z.number().int(),
+      sha256: z.string(),
+    }),
+  ),
+});
+
+export const uploadResultSchema = z.object({
+  studyId: z.string(),
+  studyHash: z.string().regex(/^[0-9a-f]{64}$/),
+  files: z.number().int(),
+  duplicate: z.boolean(),
+});
+export type UploadResult = z.infer<typeof uploadResultSchema>;
+
+export const studySchema = z.object({
+  studyId: z.string(),
+  role: z.enum(["facility", "reader"]),
+  caseId: z.string().nullable(),
+  studyHash: z.string(),
+  manifest: manifestSchema,
+});
+export type Study = z.infer<typeof studySchema>;
