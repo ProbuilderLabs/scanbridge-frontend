@@ -10,6 +10,7 @@ import { type SignInStep, signInWithWallet } from "@/lib/auth/sign-in";
 import { publicEnv } from "@/lib/env";
 import { network } from "@/lib/network";
 import { WALLETS, type WalletAdapter } from "@/lib/wallet";
+import { rememberWallet } from "@/lib/wallet/last-used";
 
 export function SignInPage() {
   const router = useRouter();
@@ -27,6 +28,7 @@ export function SignInPage() {
         onStep,
       });
       setSession(session);
+      rememberWallet(wallet.id);
       return session;
     },
     [setSession],
