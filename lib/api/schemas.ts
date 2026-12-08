@@ -80,6 +80,33 @@ export const facilitySummarySchema = z.object({
 });
 export type FacilitySummary = z.infer<typeof facilitySummarySchema>;
 
+const inEscrow = z.object({ count: z.number().int(), gross: amount });
+
+/** What a reader has been paid and what is still in escrow on cases they hold. */
+export const earningsSchema = z.object({
+  paid: z.object({ total: amount, cases: z.number().int() }),
+  /** The last twelve months with payouts, oldest first, as "YYYY-MM" in UTC. */
+  months: z.array(
+    z.object({ month: z.string().regex(/^\d{4}-\d{2}$/), total: amount, cases: z.number().int() }),
+  ),
+  inProgress: z.object({ Claimed: inEscrow, Reported: inEscrow, Disputed: inEscrow }),
+  payouts: z.array(
+    z.object({
+      caseId: z.string(),
+      modality: z.number().int(),
+      urgency: z.enum(URGENCIES),
+      status: z.enum(["Paid", "Split"]),
+      price: amount,
+      readerAmount: amount,
+      settledAt: date,
+      /** Null for payouts indexed before the transaction was recorded. */
+      settledTx: z.string().nullable(),
+    }),
+  ),
+});
+export type Earnings = z.infer<typeof earningsSchema>;
+export type Payout = Earnings["payouts"][number];
+
 export const readerOfferSchema = z.object({
   caseId: z.string(),
   modality: z.number().int(),

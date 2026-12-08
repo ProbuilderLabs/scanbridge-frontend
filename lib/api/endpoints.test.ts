@@ -60,6 +60,34 @@ describe("api", () => {
     await expect(api.facilitySummary("GFAC")).rejects.toMatchObject({ code: "bad_response" });
   });
 
+  it("reads a reader's earnings with paging and dated payouts", async () => {
+    const empty = { count: 0, gross: "0" };
+    const url = stub({
+      paid: { total: "310000000", cases: 3 },
+      months: [{ month: "2026-12", total: "220000000", cases: 2 }],
+      inProgress: { Claimed: { count: 1, gross: "300000000" }, Reported: empty, Disputed: empty },
+      payouts: [
+        {
+          caseId: "22",
+          modality: 1,
+          urgency: "Routine",
+          status: "Split",
+          price: "100000000",
+          readerAmount: "40000000",
+          settledAt: "2026-12-01T00:00:02.000Z",
+          settledTx: null,
+        },
+      ],
+    });
+    const earnings = await api.readerEarnings("GREADER", { before: "21", limit: 2 });
+    expect(url()).toMatch(/\/v1\/readers\/GREADER\/earnings\?before=21&limit=2$/);
+    expect(earnings.payouts[0]?.settledAt).toEqual(new Date("2026-12-01T00:00:02.000Z"));
+    expect(earnings.inProgress.Claimed.gross).toBe("300000000");
+
+    stub({ paid: { total: "0", cases: 0 }, months: [], inProgress: {}, payouts: [] });
+    await expect(api.readerEarnings("GREADER")).rejects.toMatchObject({ code: "bad_response" });
+  });
+
   it("reads the signed in reader's offers with brief and report window", async () => {
     const fetchMock = vi.fn(async () =>
       json({
