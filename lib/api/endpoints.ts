@@ -3,9 +3,11 @@ import { z } from "zod";
 import type { CaseStatus } from "@/lib/domain";
 import { request, requestBytes } from "./http";
 import {
+  acknowledgementSchema,
   caseDetailSchema,
   caseListSchema,
   challengeSchema,
+  criticalAlertSchema,
   facilitySummarySchema,
   meSchema,
   myOfferSchema,
@@ -116,6 +118,19 @@ export const api = {
 
   getReport: (token: string, caseId: string, signal?: AbortSignal) =>
     request(`/v1/cases/${encodeURIComponent(caseId)}/report`, storedReportSchema, {
+      token,
+      signal,
+    }),
+
+  /** The facility confirms it has acted on a critical finding. */
+  acknowledgeReport: (token: string, caseId: string) =>
+    request(`/v1/cases/${encodeURIComponent(caseId)}/report/acknowledge`, acknowledgementSchema, {
+      method: "POST",
+      token,
+    }),
+
+  criticalAlerts: (token: string, signal?: AbortSignal) =>
+    request("/v1/me/critical", z.object({ critical: z.array(criticalAlertSchema) }), {
       token,
       signal,
     }),
