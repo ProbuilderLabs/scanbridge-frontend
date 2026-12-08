@@ -29,6 +29,7 @@ function ReaderShell({ me, children }: { me: Me; children: ReactNode }) {
       match: (p: string) => p === "/reader" || p.startsWith("/reader/cases"),
       count: offers.data?.offers.length ?? 0,
     },
+    { href: "/reader/earnings", label: "Earnings" },
   ];
   return (
     <PortalShell
