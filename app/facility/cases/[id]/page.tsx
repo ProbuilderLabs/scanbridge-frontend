@@ -8,5 +8,5 @@ export default function FacilityCasePage() {
   const { id } = useParams<{ id: string }>();
   const { session } = useAuth();
   if (!session) return null;
-  return <CaseScreen id={id} account={session.account} />;
+  return <CaseScreen id={id} account={session.account} token={session.token} />;
 }
