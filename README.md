@@ -254,6 +254,19 @@ reader and deidentifier, image cleaning, report hashing, the API client,
 contract calls, wallets, sign in and every screen's loading, empty and error
 states.
 
+### Performance budgets (Lighthouse CI)
+
+Mobile performance budgets (4x CPU slowdown, 360×640 viewport, performance
+score ≥ 85, JS ≤ 300 KB) are defined in `lighthouserc.json` and enforced in CI
+for `/`, `/sign-in`, and `/facility/new`. To run them locally after building:
+
+```bash
+pnpm build
+npx @lhci/cli autorun --config=lighthouserc.json
+```
+
+Reports are written to `.lighthouseci/` and uploaded as CI workflow artifacts.
+
 ## Documentation
 
 | Document                                                                | What it covers                                             |
