@@ -10,6 +10,7 @@ import { type CaseStatus, isClosed } from "@/lib/domain";
 import { shortAddress } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
 import { CaseDetail } from "./CaseDetail";
+import { CaseTimeline } from "./CaseTimeline";
 import { ReportPending, ReportView } from "./ReportView";
 
 /** States in which the report hash is onchain, so the facility may read it. */
@@ -40,6 +41,13 @@ export function CaseScreen({ id, account, token }: { id: string; account: string
     queryFn: ({ signal }) => api.getReport(token, id, signal),
     enabled: reported,
     staleTime: 5 * 60_000,
+  });
+  const owned = detail.data?.case.facilityAddress === account;
+  const history = useQuery({
+    queryKey: keys.caseHistory(id),
+    queryFn: ({ signal }) => api.caseHistory(token, id, signal),
+    enabled: owned,
+    staleTime: 30_000,
   });
   const queryClient = useQueryClient();
   const acknowledge = useMutation({
@@ -95,6 +103,14 @@ export function CaseScreen({ id, account, token }: { id: string; account: string
       detail={detail.data}
       reader={reader.data?.reader ?? null}
       now={now}
+      history={
+        <CaseTimeline
+          entries={history.data?.history}
+          isLoading={history.isPending}
+          isError={history.isError}
+          onRetry={() => history.refetch()}
+        />
+      }
       report={
         !reported ? undefined : report.data ? (
           <ReportView

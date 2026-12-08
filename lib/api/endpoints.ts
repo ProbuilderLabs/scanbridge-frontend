@@ -5,6 +5,7 @@ import { request, requestBytes } from "./http";
 import {
   acknowledgementSchema,
   caseDetailSchema,
+  caseHistoryResponseSchema,
   caseListSchema,
   challengeSchema,
   criticalAlertSchema,
@@ -162,6 +163,12 @@ export const api = {
 
   criticalAlerts: (token: string, signal?: AbortSignal) =>
     request("/v1/me/critical", z.object({ critical: z.array(criticalAlertSchema) }), {
+      token,
+      signal,
+    }),
+
+  caseHistory: (token: string, caseId: string, signal?: AbortSignal) =>
+    request(`/v1/cases/${encodeURIComponent(caseId)}/history`, caseHistoryResponseSchema, {
       token,
       signal,
     }),

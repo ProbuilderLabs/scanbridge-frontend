@@ -211,3 +211,31 @@ export const criticalAlertSchema = z.object({
   reportedAt: date,
 });
 export type CriticalAlert = z.infer<typeof criticalAlertSchema>;
+
+export const caseHistoryContractEventSchema = z.object({
+  type: z.literal("contract_event"),
+  kind: z.string(),
+  time: date,
+  txHash: z.string(),
+});
+
+export const caseHistoryAgentActionSchema = z.object({
+  type: z.literal("agent_action"),
+  agent: z.string(),
+  decision: z.string(),
+  reason: z.string(),
+  txHash: z.string().nullable(),
+  time: date,
+});
+
+export const caseHistoryEntrySchema = z.discriminatedUnion("type", [
+  caseHistoryContractEventSchema,
+  caseHistoryAgentActionSchema,
+]);
+export type CaseHistoryEntry = z.infer<typeof caseHistoryEntrySchema>;
+
+export const caseHistoryResponseSchema = z.object({
+  caseId: z.string(),
+  history: z.array(caseHistoryEntrySchema),
+});
+export type CaseHistoryResponse = z.infer<typeof caseHistoryResponseSchema>;

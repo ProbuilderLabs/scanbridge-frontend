@@ -20,10 +20,12 @@ export interface CaseDetailProps {
   now: Date;
   /** The report text, once its hash is onchain and the API has opened it. */
   report?: ReactNode;
+  /** Detailed contract + agent timeline from `/v1/cases/:id/history`. */
+  history?: ReactNode;
 }
 
 /** One case as its facility sees it: where it stands, the money and the record. */
-export function CaseDetail({ detail, reader, now, report }: CaseDetailProps) {
+export function CaseDetail({ detail, reader, now, report, history }: CaseDetailProps) {
   const c = detail.case;
   const readerName = reader?.displayName ?? null;
   return (
@@ -54,6 +56,7 @@ export function CaseDetail({ detail, reader, now, report }: CaseDetailProps) {
         <aside className="flex flex-[1_1_360px] flex-col gap-6">
           <Money detail={detail} now={now} />
           <Timeline detail={detail} readerName={readerName} />
+          {history}
         </aside>
       </div>
     </div>
