@@ -94,6 +94,10 @@ describe("InProgress", () => {
     expect(items[0]).toContain("Report overdue");
     expect(items[1]).toContain("20:00 left");
     expect(items[2]).toContain("5 h 00 m left");
+    expect(screen.getByRole("link", { name: "Open #1" })).toHaveAttribute(
+      "href",
+      "/reader/cases/1",
+    );
   });
 });
 
