@@ -211,3 +211,8 @@ export const criticalAlertSchema = z.object({
   reportedAt: date,
 });
 export type CriticalAlert = z.infer<typeof criticalAlertSchema>;
+
+/** Whether new records are approved as soon as they register (the testnet demo). */
+export const onboardingInfoSchema = z.object({ autoApprove: z.boolean() });
+
+export const onboardingResultSchema = z.object({ status: recordStatus });
