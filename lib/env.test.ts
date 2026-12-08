@@ -12,4 +12,12 @@ describe("public env", () => {
   it("rejects unknown networks", () => {
     expect(() => parsePublicEnv({ NEXT_PUBLIC_STELLAR_NETWORK: "mainnet" })).toThrow();
   });
+
+  it("takes a token contract id and rejects anything else", () => {
+    const id = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
+    expect(parsePublicEnv({ NEXT_PUBLIC_TOKEN_CONTRACT_ID: id })).toMatchObject({
+      NEXT_PUBLIC_TOKEN_CONTRACT_ID: id,
+    });
+    expect(() => parsePublicEnv({ NEXT_PUBLIC_TOKEN_CONTRACT_ID: "USDC" })).toThrow();
+  });
 });
