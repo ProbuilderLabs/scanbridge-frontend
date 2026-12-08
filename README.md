@@ -14,11 +14,12 @@ Stellar.
 | Repo                                                                           | What it holds                                    |
 | ------------------------------------------------------------------------------ | ------------------------------------------------ |
 | [scanbridge-contracts](https://github.com/ProbuilderLabs/scanbridge-contracts) | Registry and case escrow contracts (Soroban)     |
-| [scanbridge-backend](https://github.com/ProbuilderLabs/scanbridge-backend)     | API, indexer, keeper and router agents           |
+| [scanbridge-backend](https://github.com/ProbuilderLabs/scanbridge-backend)     | API, indexer and the agents that run the network |
 | **scanbridge-frontend** (this repo)                                            | Facility portal, reader workstation, public site |
 
 ## Contents
 
+- [Why ScanBridge](#why-scanbridge)
 - [Who it is for](#who-it-is-for)
 - [Features](#features)
 - [How it works](#how-it-works)
@@ -34,6 +35,28 @@ Stellar.
 - [Contributing](#contributing)
 - [Security](#security)
 - [License](#license)
+
+## Why ScanBridge
+
+Hospitals and diagnostic centres across Nigeria and the rest of Africa now
+own X-ray, ECG and ultrasound machines, but the specialists who read the
+results are scarce, and many have moved abroad. A chest X-ray can wait days
+for a report while the patient waits too. Thousands of radiologists and
+cardiologists abroad could read it in minutes, but a facility has no way to
+know who is qualified, no guarantee the work gets done, and no cheap way to
+pay a few dollars across a border.
+
+ScanBridge connects the two, and this repo is where people do it:
+
+- A radiographer sends a scan from a desk or a phone, often on a weak
+  connection. Patient details are removed in the browser before anything
+  leaves the device, and the fee goes into escrow from the facility's own
+  wallet.
+- A verified specialist anywhere sees the offer, reads the study in the
+  browser, signs a structured report and is paid in USDC seconds after it is
+  accepted.
+- The facility gets the signed report, checked against the hash on the
+  contract, and a refund if nobody reads it in time.
 
 ## Who it is for
 
