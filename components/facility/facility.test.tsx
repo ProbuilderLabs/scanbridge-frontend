@@ -23,6 +23,7 @@ const api = vi.hoisted(() => ({
   getCase: vi.fn(),
   reader: vi.fn(),
   getReport: vi.fn(),
+  acknowledgeReport: vi.fn(),
 }));
 vi.mock("@/lib/api/endpoints", () => ({ api }));
 
@@ -248,6 +249,50 @@ describe("CaseScreen", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Critical finding");
     expect(api.getReport).toHaveBeenCalledWith("t", "1042", expect.anything());
     expect(await screen.findByText(/Signed by Dr L. Okafor on/)).toBeInTheDocument();
+
+    api.acknowledgeReport.mockResolvedValue({
+      acknowledgedAt: new Date("2026-12-08T03:00:00.000Z"),
+      acknowledgedBy: FACILITY,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "I have acted on this" }));
+    expect(await screen.findByText(/Acknowledged .* by GBRU…ZIRT/)).toBeInTheDocument();
+    expect(api.acknowledgeReport).toHaveBeenCalledWith("t", "1042");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps the alert up when the acknowledgement fails", async () => {
+    const report = {
+      version: 1 as const,
+      caseId: "1042",
+      modality: 1,
+      reader: READER,
+      technique: "",
+      findings: [],
+      impression: "Tension pneumothorax.",
+      critical: true,
+      signedAt: "2026-12-08T10:00:00.000Z",
+    };
+    const hash = await reportHash(report);
+    api.getCase.mockResolvedValue({
+      case: makeCase({ status: "Reported", readerAddress: READER, reportHash: hash }),
+      offers: [],
+    });
+    api.reader.mockResolvedValue({ reader: { displayName: "Dr L. Okafor" } });
+    api.getReport.mockResolvedValue({
+      report,
+      reportHash: hash,
+      onchainHash: hash,
+      verified: true,
+      acknowledgedAt: null,
+      acknowledgedBy: null,
+    });
+    api.acknowledgeReport.mockRejectedValue(
+      new ApiError(0, "network", "Could not reach ScanBridge."),
+    );
+    wrap(<CaseScreen id="1042" account={FACILITY} token="t" />);
+    fireEvent.click(await screen.findByRole("button", { name: "I have acted on this" }));
+    expect(await screen.findByText(/The acknowledgement was not recorded/)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Critical finding");
   });
 
   it("does not ask for a report while the case is still being read", async () => {
