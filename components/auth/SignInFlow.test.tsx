@@ -117,5 +117,9 @@ describe("SignInFlow", () => {
   it("explains an unregistered account", () => {
     setup({ alreadySignedIn: true, me: { account: "GA", facility: null, reader: null } });
     expect(screen.getByText(/not registered as a facility or a specialist/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Set up this account" })).toHaveAttribute(
+      "href",
+      "/register",
+    );
   });
 });

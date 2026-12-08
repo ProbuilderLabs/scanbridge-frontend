@@ -259,17 +259,27 @@ function SignedIn({
               {me.facility ? "Go to your cases" : "Go to your queue"}
             </ButtonLink>
           ) : (
-            <p className="mt-6 text-slate-600">
-              Your record is {record.status.toLowerCase()}. You can use ScanBridge once a verifier
-              approves it.
-            </p>
+            <>
+              <p className="mt-6 text-slate-600">
+                Your record is {record.status.toLowerCase()}. You can use ScanBridge once a verifier
+                approves it.
+              </p>
+              <ButtonLink href="/register" variant="secondary" size="lg" className="mt-4 w-full">
+                See where it stands
+              </ButtonLink>
+            </>
           )}
         </>
       ) : (
-        <p className="mt-4 text-slate-600">
-          This account is not registered as a facility or a specialist yet. Ask your facility admin,
-          or apply to read as a specialist.
-        </p>
+        <>
+          <p className="mt-4 text-slate-600">
+            This account is not registered as a facility or a specialist yet. Register your
+            facility, or apply to read as a specialist.
+          </p>
+          <ButtonLink href="/register" size="lg" className="mt-6 w-full">
+            Set up this account
+          </ButtonLink>
+        </>
       )}
       <p className="mt-4 text-center text-sm text-slate-600">
         Session lasts 8 hours on this device.{" "}
