@@ -68,7 +68,11 @@ const record = (me: Me, role: Role) => (role === "facility" ? me.facility : me.r
 export function initialView(me: Me, pending: Profile | null): View {
   if (me.facility?.status === "Active") return { name: "done", role: "facility" };
   if (me.reader?.status === "Active") return { name: "done", role: "reader" };
-  if (pending) return { name: "approving", profile: pending, submitted: false };
+  // Only once the registration is known to have landed; a refused or
+  // abandoned signature leaves a profile behind that must not be sent.
+  if (pending && record(me, pending.role)) {
+    return { name: "approving", profile: pending, submitted: false };
+  }
   if (me.facility) return { name: "waiting", role: "facility" };
   if (me.reader) return { name: "waiting", role: "reader" };
   return { name: "choose" };
