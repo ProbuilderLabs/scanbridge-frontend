@@ -95,6 +95,11 @@ ScanBridge connects the two, and this repo is where people do it:
   the reader's wallet, cases in progress and an availability switch.
 - Study viewer: uncompressed DICOM drawn in the browser with window and
   level, zoom, pan and invert; photos and PDFs open too.
+- Measurements: length, angle and ECG calipers (ms with heart rate, and mV).
+  Millimetres come from the file's pixel spacing; for a phone photo the
+  reader sets the scale by drawing across a known length, such as five large
+  ECG boxes. Measurements stay on the device per image, and a click adds one
+  to a finding in the report.
 - Structured report templates. Drafts stay on the device, and signing puts
   the report hash onchain with `submit_report`.
 - Earnings: wallet USDC balance, paid this month, the share still in review,
@@ -182,13 +187,13 @@ components/
   facility/           cases list, case page, report view, critical alerts
   intake/             new case form, file list, redaction editor
   reader/             queue, workstation, earnings
-  viewer/             study viewer: image stage, file list, PDF and fallback
+  viewer/             study viewer: image stage, measurements, file list, PDF and fallback
   report/             structured report editor
   portal/, auth/, site/, ui/   shells, role guard, sign in, landing, shared parts
 lib/
   dicom/              DICOM Part 10 reader shared by deidentification and viewing
   intake/             deidentification, image cleaning, upload preparation
-  viewer/             rasters, window and level, zoom and pan, file loading
+  viewer/             rasters, window and level, zoom and pan, measurements, file loading
   report/             templates, canonical hash, drafts on the device
   chain/              contract calls signed in the user's wallet, balance reads
   wallet/             Freighter and Albedo adapters
