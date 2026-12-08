@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { ChainError } from "@/lib/chain/open-case";
+import type { PendingCase } from "@/lib/intake/pending";
 import { type NewCaseActions, NewCaseForm } from "./NewCaseForm";
 
 beforeAll(() => {
@@ -13,7 +14,7 @@ const pdf = () =>
 const jpeg = () =>
   new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xda])], "film.jpg");
 
-function setup(over: Partial<NewCaseActions> = {}) {
+function setup(over: Partial<NewCaseActions> = {}, resume: PendingCase | null = null) {
   const actions: NewCaseActions = {
     upload: vi.fn(async () => ({ studyId: "s1", studyHash: "ab".repeat(32) })),
     open: vi.fn(async (_input, onStep) => {
@@ -22,9 +23,10 @@ function setup(over: Partial<NewCaseActions> = {}) {
     }),
     link: vi.fn(async () => undefined),
     done: vi.fn(),
+    discard: vi.fn(async () => undefined),
     ...over,
   };
-  render(<NewCaseForm actions={actions} walletName="Freighter" />);
+  render(<NewCaseForm actions={actions} walletName="Freighter" resume={resume} />);
   return actions;
 }
 
@@ -50,10 +52,11 @@ describe("NewCaseForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Upload and fund 25.00 USDC" }));
 
     await waitFor(() => expect(actions.done).toHaveBeenCalledWith("1051"));
-    expect(actions.upload).toHaveBeenCalledWith(2, [expect.any(File)], {
-      region: "",
-      question: "Palpitations. AF?",
-    });
+    expect(actions.upload).toHaveBeenCalledWith(
+      { modality: 2, urgency: "Stat", price: "25", region: "", question: "Palpitations. AF?" },
+      [expect.any(File)],
+      expect.any(Function),
+    );
     expect(actions.open).toHaveBeenCalledWith(
       {
         modality: 2,
@@ -127,5 +130,82 @@ describe("NewCaseForm", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Attach the study again" }));
     await waitFor(() => expect(actions.done).toHaveBeenCalledWith("1051"));
     expect(actions.open).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows upload progress and keeps what arrived when the line drops", async () => {
+    let fail = true;
+    const upload = vi.fn(async (_draft, _files, onProgress: (n: number, t: number) => void) => {
+      onProgress(40, 100);
+      if (fail) {
+        fail = false;
+        throw new Error("Could not reach ScanBridge.");
+      }
+      return { studyId: "s1", studyHash: "ab".repeat(32) };
+    });
+    const actions = setup({ upload });
+    fireEvent.click(screen.getByRole("button", { name: "12 lead ECG" }));
+    addFiles([pdf()]);
+    fireEvent.click(await screen.findByRole("checkbox"));
+    fireEvent.click(fund());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("trying again sends only the rest");
+    expect(screen.getByRole("button", { name: "Discard and start again" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(actions.done).toHaveBeenCalledWith("1051"));
+    expect(upload.mock.calls[1]?.[1]).toEqual([]);
+  });
+
+  it("carries on a case kept on this device", async () => {
+    const resume: PendingCase = {
+      version: 1,
+      account: "GFAC",
+      savedAt: Date.now(),
+      modality: 2,
+      urgency: "Urgent",
+      price: "18",
+      region: "",
+      question: "AF?",
+      files: [
+        { name: "ecg.pdf", type: "application/pdf", size: 2048, uploadId: "u1", done: false },
+      ],
+      studyId: null,
+      studyHash: null,
+      caseId: null,
+    };
+    const actions = setup({}, resume);
+    expect(screen.getByText("Unfinished on this device")).toBeInTheDocument();
+    expect(screen.getByText("ecg.pdf")).toBeInTheDocument();
+    expect(screen.getByLabelText("Clinical question for the reader")).toHaveValue("AF?");
+    fireEvent.click(screen.getByRole("button", { name: "Upload and fund 18.00 USDC" }));
+    await waitFor(() => expect(actions.done).toHaveBeenCalledWith("1051"));
+    expect(actions.upload).toHaveBeenCalledWith(
+      expect.objectContaining({ urgency: "Urgent" }),
+      [],
+      expect.any(Function),
+    );
+  });
+
+  it("only attaches the study when the kept case was already paid", async () => {
+    const resume: PendingCase = {
+      version: 1,
+      account: "GFAC",
+      savedAt: Date.now(),
+      modality: 1,
+      urgency: "Routine",
+      price: "12",
+      region: "",
+      question: "",
+      files: [{ name: "a.jpg", type: "image/jpeg", size: 10, uploadId: "u1", done: true }],
+      studyId: "s7",
+      studyHash: "cd".repeat(32),
+      caseId: "88",
+    };
+    const actions = setup({}, resume);
+    expect(screen.getByText(/Paid as case #88/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Discard and start again" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Attach the study to case #88" }));
+    await waitFor(() => expect(actions.link).toHaveBeenCalledWith("s7", "88"));
+    expect(actions.upload).not.toHaveBeenCalled();
+    expect(actions.open).not.toHaveBeenCalled();
   });
 });
