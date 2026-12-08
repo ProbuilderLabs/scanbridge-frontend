@@ -144,3 +144,11 @@ describe("openCase", () => {
     expect(explainOpenCaseError("Error(Contract, #5)")).toMatch(/not an active facility/);
   });
 });
+
+describe("tiers", () => {
+  it("states windows in hours", async () => {
+    const { formatWindow, TIERS } = await import("./tiers");
+    expect(formatWindow(TIERS.Routine.claimWindow)).toBe("24 h");
+    expect(formatWindow(TIERS.Stat.reportWindow)).toBe("1 h");
+  });
+});
