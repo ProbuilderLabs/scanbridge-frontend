@@ -3,13 +3,13 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/Button";
 import { Card, Stat } from "@/components/ui/Card";
+import { Hash } from "@/components/ui/Hash";
 import { api } from "@/lib/api/endpoints";
 import { keys } from "@/lib/api/keys";
 import type { Earnings, Payout, Reader } from "@/lib/api/schemas";
 import { modalityLabel } from "@/lib/cases";
 import { DEFAULT_FEE_BPS } from "@/lib/domain";
 import { formatDay, formatUsdc, readerShare } from "@/lib/format";
-import { explorerTxUrl } from "@/lib/network";
 
 const PAGE = 20;
 // Payouts land when facilities accept, so a minute is fresh enough.
@@ -227,7 +227,6 @@ export function EarningsScreen({
 }
 
 function PayoutRow({ payout: p }: { payout: Payout }) {
-  const url = p.settledTx ? explorerTxUrl(p.settledTx) : null;
   return (
     <tr className="border-t border-night-line">
       <td className="px-5 py-3 text-slate-300">{formatDay(p.settledAt)}</td>
@@ -238,20 +237,15 @@ function PayoutRow({ payout: p }: { payout: Payout }) {
       <td className="px-3 py-3 text-slate-300">{HOW[p.status]}</td>
       <td className="px-3 py-3 text-right font-mono text-slate-50">{formatUsdc(p.readerAmount)}</td>
       <td className="px-5 py-3 text-right">
-        {url && p.settledTx ? (
-          <a
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`Payout transaction for case ${p.caseId}`}
-            className="font-mono text-[13px] text-teal-300 hover:text-teal-200"
-          >
-            {p.settledTx.slice(0, 4)}…{p.settledTx.slice(-4)}
-          </a>
+        {p.settledTx ? (
+          <Hash
+            value={p.settledTx}
+            dark
+            linkLabel={`Payout transaction for case ${p.caseId}`}
+            copyLabel={`Copy payout transaction hash for case ${p.caseId}`}
+          />
         ) : (
-          <span className="text-[13px] text-slate-500">
-            {p.settledTx ? "Local" : "Not recorded"}
-          </span>
+          <span className="text-[13px] text-slate-500">Not recorded</span>
         )}
       </td>
     </tr>

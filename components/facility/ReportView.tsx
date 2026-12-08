@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Hash } from "@/components/ui/Hash";
 import type { StoredReport } from "@/lib/api/schemas";
 import { formatDayTime, shortAddress } from "@/lib/format";
 import { reportHash } from "@/lib/report/model";
@@ -90,9 +91,14 @@ export function ReportView({
       <Section title="Impression">
         <p className="whitespace-pre-line text-lg text-slate-900">{report.impression}</p>
       </Section>
-      <p className="text-sm text-slate-600">
-        Signed by {signedBy} on {formatDayTime(new Date(report.signedAt))}.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
+        <p>
+          Signed by {signedBy} on {formatDayTime(new Date(report.signedAt))}.
+        </p>
+        {onchainHash && (
+          <Hash value={onchainHash} kind="report" copyLabel="Copy report fingerprint" />
+        )}
+      </div>
     </article>
   );
 }
