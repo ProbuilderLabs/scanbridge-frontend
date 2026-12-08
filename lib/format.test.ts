@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatDay,
+  formatDayTime,
   formatDuration,
   formatRemaining,
   formatUsdc,
@@ -80,5 +82,12 @@ describe("formatDuration", () => {
     expect(formatDuration(38 * 60)).toBe("38 min");
     expect(formatDuration(2.5 * 3600)).toBe("2.5 h");
     expect(formatDuration(3 * 86_400)).toBe("3 d");
+  });
+});
+
+describe("formatDay and formatDayTime", () => {
+  it("writes short day and time without the year", () => {
+    expect(formatDay(new Date("2026-12-02T12:00:00Z"))).toBe("2 Dec");
+    expect(formatDayTime(new Date(2026, 11, 2, 14, 2))).toBe("2 Dec, 14:02");
   });
 });

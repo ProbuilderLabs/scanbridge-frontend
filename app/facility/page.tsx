@@ -1,17 +1,15 @@
-import { ComingSoon } from "@/components/ComingSoon";
+"use client";
+
+import { Suspense } from "react";
+import { CasesScreen } from "@/components/facility/CasesScreen";
+import { useAuth } from "@/lib/auth/AuthProvider";
 
 export default function FacilityPage() {
+  const { session } = useAuth();
+  if (!session) return null;
   return (
-    <ComingSoon
-      standalone={false}
-      title="Facility portal"
-      milestone={2}
-      items={[
-        "Upload X-rays and ECGs, with patient details removed in the browser",
-        "Follow each case and its deadlines",
-        "Read and print signed specialist reports",
-        "Set the daily budget your agent may spend and top up in USDC",
-      ]}
-    />
+    <Suspense>
+      <CasesScreen account={session.account} />
+    </Suspense>
   );
 }
