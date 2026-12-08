@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { Logo } from "@/components/ui/Logo";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { cx } from "@/lib/cx";
 import { shortAddress } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 export interface NavItem {
   href: string;
@@ -40,6 +42,7 @@ export function PortalShell({
 }) {
   const pathname = usePathname();
   const { signOut } = useAuth();
+  const { t } = useI18n();
   return (
     <div
       className={cx("flex min-h-screen flex-wrap", dark ? "bg-night text-slate-200" : "bg-ground")}
@@ -51,8 +54,9 @@ export function PortalShell({
           dark ? "border-night-line bg-night-raised" : "border-slate-200 bg-white",
         )}
       >
-        <div className="px-2 pb-5">
+        <div className="flex items-center justify-between gap-2 px-2 pb-5">
           <Logo dark={dark} />
+          <LanguageSwitcher dark={dark} />
         </div>
         <ul className="flex flex-wrap gap-1 md:flex-col">
           {items.map((item) => {
@@ -104,7 +108,7 @@ export function PortalShell({
               dark ? "text-teal-300" : "text-teal-700",
             )}
           >
-            Sign out
+            {t("nav.signOut")}
           </button>
         </div>
       </nav>

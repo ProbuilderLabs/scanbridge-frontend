@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { StatusLabel, UrgencyBadge } from "@/components/ui/Badge";
@@ -13,6 +15,7 @@ import {
   readerShare,
   shortAddress,
 } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 export interface CaseDetailProps {
   detail: Detail;
@@ -24,18 +27,19 @@ export interface CaseDetailProps {
 
 /** One case as its facility sees it: where it stands, the money and the record. */
 export function CaseDetail({ detail, reader, now, report }: CaseDetailProps) {
+  const { t } = useI18n();
   const c = detail.case;
   const readerName = reader?.displayName ?? null;
   return (
     <div className="mx-auto max-w-[1100px]">
       <title>{`Case #${c.id} · ScanBridge`}</title>
       <Link href="/facility" className="text-sm font-semibold text-teal-700 hover:underline">
-        ← All cases
+        {t("facility.caseDetail.allCases")}
       </Link>
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="font-mono text-sm text-slate-600">
-            Case #{c.id} · opened {formatDayTime(c.openedAt)}
+            {t("facility.caseDetail.opened", { id: c.id, when: formatDayTime(c.openedAt) })}
           </p>
           <h1 className="mt-1 text-3xl font-bold text-slate-900">{modalityLabel(c.modality)}</h1>
         </div>
@@ -71,6 +75,7 @@ function Progress({
   now: Date;
   report?: ReactNode;
 }) {
+  const { t } = useI18n();
   const c = detail.case;
   const deadline = nextDeadline(c, now);
   const live = detail.offers.filter((o) => o.until > now);
@@ -78,24 +83,25 @@ function Progress({
   if (c.status === "Open") {
     return (
       <Card className="p-6">
-        <h2 className="text-lg font-semibold text-slate-900">Waiting for a reader</h2>
-        <p className="mt-1 text-slate-600">
-          The router offers the case to verified specialists for this study. If nobody claims it by
-          the deadline, the price comes back to you in full.
-        </p>
+        <h2 className="text-lg font-semibold text-slate-900">
+          {t("facility.caseDetail.waitingTitle")}
+        </h2>
+        <p className="mt-1 text-slate-600">{t("facility.caseDetail.waitingBody")}</p>
         <Countdown deadline={deadline} />
-        <h3 className="mt-6 text-sm font-semibold text-slate-900">Offered to</h3>
+        <h3 className="mt-6 text-sm font-semibold text-slate-900">
+          {t("facility.caseDetail.offeredTo")}
+        </h3>
         {live.length === 0 ? (
-          <p className="mt-1 text-sm text-slate-600">
-            No reader is shortlisted yet. The router checks every minute.
-          </p>
+          <p className="mt-1 text-sm text-slate-600">{t("facility.caseDetail.noShortlisted")}</p>
         ) : (
           <ul className="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-200">
             {live.map((o) => (
               <li key={o.reader} className="flex justify-between gap-4 px-4 py-3 text-sm">
                 <span className="font-mono">{shortAddress(o.reader)}</span>
                 <span className="text-slate-600">
-                  offer ends in {formatRemaining(o.until.getTime() - now.getTime())}
+                  {t("facility.caseDetail.offerEndsIn", {
+                    remaining: formatRemaining(o.until.getTime() - now.getTime()),
+                  })}
                 </span>
               </li>
             ))}
@@ -109,12 +115,9 @@ function Progress({
     return (
       <Card className="p-6">
         <h2 className="text-lg font-semibold text-slate-900">
-          Being read by {caseHolder(c, readerName)}
+          {t("facility.caseDetail.beingReadBy", { reader: caseHolder(c, readerName) })}
         </h2>
-        <p className="mt-1 text-slate-600">
-          The reader has the study open. If the report is not in by the deadline, the case goes back
-          to the queue.
-        </p>
+        <p className="mt-1 text-slate-600">{t("facility.caseDetail.beingReadBody")}</p>
         <Countdown deadline={deadline} />
       </Card>
     );
@@ -122,25 +125,29 @@ function Progress({
 
   return (
     <Card className="p-6">
-      <h2 className="text-lg font-semibold text-slate-900">Report</h2>
+      <h2 className="text-lg font-semibold text-slate-900">
+        {t("facility.caseDetail.reportTitle")}
+      </h2>
       {report && c.reportHash ? (
         <div className="mt-4">{report}</div>
       ) : (
         <p className="mt-1 text-slate-600">
           {c.reportHash
-            ? `Signed by ${caseHolder({ ...c, status: "Claimed" }, readerName)}.`
-            : "No report was submitted."}
+            ? t("facility.caseDetail.signedBy", {
+                reader: caseHolder({ ...c, status: "Claimed" }, readerName),
+              })
+            : t("facility.caseDetail.noReport")}
         </p>
       )}
       {c.reportHash && (
         <p className="mt-5 text-xs text-slate-500">
-          Fingerprint on the contract{" "}
+          {t("facility.caseDetail.fingerprint")}{" "}
           <span className="font-mono break-all text-slate-700">{c.reportHash}</span>
         </p>
       )}
       {c.status === "Disputed" && (
         <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-900">
-          You disputed this report. An arbiter decides how the escrow is split.
+          {t("facility.caseDetail.disputedNotice")}
         </p>
       )}
     </Card>

@@ -9,6 +9,7 @@ import { keys } from "@/lib/api/keys";
 import { type CaseFilter, filterByKey, filterCount, visibleFilters } from "@/lib/cases";
 import { cx } from "@/lib/cx";
 import { formatUsdc } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { useNow } from "@/lib/useNow";
 import { CaseTable, CaseTableSkeleton } from "./CaseTable";
 import { PendingCaseCard } from "./PendingCaseCard";
@@ -23,6 +24,7 @@ export function CasesScreen({ account, token }: { account: string; token?: strin
   const params = useSearchParams();
   const filter = filterByKey(params.get("show"));
   const now = useNow();
+  const { t } = useI18n();
 
   const summary = useQuery({
     queryKey: keys.facilitySummary(account),
@@ -52,30 +54,31 @@ export function CasesScreen({ account, token }: { account: string; token?: strin
       <title>Cases · ScanBridge</title>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Cases</h1>
-          <p className="mt-1 text-slate-600">
-            Timers count down to the next deadline on the contract.
-          </p>
+          <h1 className="text-3xl font-bold text-slate-900">{t("facility.cases.title")}</h1>
+          <p className="mt-1 text-slate-600">{t("facility.cases.subtitle")}</p>
         </div>
-        <ButtonLink href="/facility/new">New case</ButtonLink>
+        <ButtonLink href="/facility/new">{t("facility.cases.newCase")}</ButtonLink>
       </div>
 
       {token && <PendingCaseCard account={account} token={token} />}
 
       <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-4">
         <Stat
-          label="Held in escrow"
+          label={t("facility.cases.statHeld")}
           value={summary.data ? formatUsdc(summary.data.held) : "–"}
           unit="USDC"
         />
-        <Stat label="Waiting for a reader" value={summary.data?.counts.Open ?? "–"} />
-        <Stat label="Being read" value={summary.data?.counts.Claimed ?? "–"} />
-        <Stat label="Ready for your review" value={summary.data?.counts.Reported ?? "–"} />
+        <Stat label={t("facility.cases.statWaiting")} value={summary.data?.counts.Open ?? "–"} />
+        <Stat
+          label={t("facility.cases.statBeingRead")}
+          value={summary.data?.counts.Claimed ?? "–"}
+        />
+        <Stat label={t("facility.cases.statReady")} value={summary.data?.counts.Reported ?? "–"} />
       </div>
 
       <Card className="mt-6 overflow-hidden">
         <fieldset className="flex flex-wrap gap-1 border-b border-slate-200 px-3 pt-3">
-          <legend className="sr-only">Filter cases</legend>
+          <legend className="sr-only">{t("facility.cases.filterLegend")}</legend>
           {visibleFilters(summary.data, filter).map((f) => {
             const count = filterCount(f, summary.data);
             const active = f.key === filter.key;
@@ -105,12 +108,10 @@ export function CasesScreen({ account, token }: { account: string; token?: strin
           <CaseTableSkeleton />
         ) : cases.isError && rows.length === 0 ? (
           <div className="px-5 py-12 text-center">
-            <p className="font-semibold text-slate-900">We could not load your cases</p>
-            <p className="mt-1 text-slate-600">
-              Check your connection. Nothing on the contract has changed.
-            </p>
+            <p className="font-semibold text-slate-900">{t("facility.cases.loadErrorTitle")}</p>
+            <p className="mt-1 text-slate-600">{t("facility.cases.loadErrorBody")}</p>
             <Button variant="secondary" className="mt-4" onClick={() => cases.refetch()}>
-              Try again
+              {t("facility.cases.tryAgain")}
             </Button>
           </div>
         ) : rows.length === 0 ? (
@@ -125,7 +126,7 @@ export function CasesScreen({ account, token }: { account: string; token?: strin
                   busy={cases.isFetchingNextPage}
                   onClick={() => cases.fetchNextPage()}
                 >
-                  Show older cases
+                  {t("facility.cases.showOlder")}
                 </Button>
               </div>
             )}
@@ -137,22 +138,20 @@ export function CasesScreen({ account, token }: { account: string; token?: strin
 }
 
 function Empty({ filter, total }: { filter: CaseFilter; total: number | null }) {
+  const { t } = useI18n();
   if (filter.key !== "all" && total !== 0) {
     return (
       <p className="px-5 py-12 text-center text-slate-600">
-        No cases in <span className="font-semibold">{filter.label.toLowerCase()}</span> right now.
+        {t("facility.cases.emptyFiltered", { filter: filter.label.toLowerCase() })}
       </p>
     );
   }
   return (
     <div className="px-5 py-14 text-center">
-      <p className="text-lg font-semibold text-slate-900">No cases yet</p>
-      <p className="mx-auto mt-1 max-w-sm text-slate-600">
-        Upload an X-ray or ECG and fund the read. A verified specialist picks it up and the timer
-        starts here.
-      </p>
+      <p className="text-lg font-semibold text-slate-900">{t("facility.cases.emptyTitle")}</p>
+      <p className="mx-auto mt-1 max-w-sm text-slate-600">{t("facility.cases.emptyBody")}</p>
       <ButtonLink href="/facility/new" className="mt-5">
-        Open your first case
+        {t("facility.cases.openFirstCase")}
       </ButtonLink>
     </div>
   );

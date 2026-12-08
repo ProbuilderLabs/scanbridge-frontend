@@ -9,6 +9,7 @@ import type { Me, Session } from "@/lib/api/schemas";
 import { cancelUpload } from "@/lib/api/uploads";
 import { openCase } from "@/lib/chain/open-case";
 import { rpcServer } from "@/lib/chain/server";
+import { useI18n } from "@/lib/i18n";
 import { type PendingCase, pendingCases } from "@/lib/intake/pending";
 import { sendStudy } from "@/lib/intake/send";
 import { network } from "@/lib/network";
@@ -19,6 +20,7 @@ import { type NewCaseActions, NewCaseForm } from "./NewCaseForm";
 export function NewCaseScreen({ session, me }: { session: Session; me: Me }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { t } = useI18n();
   // Freighter has no phone browser, so a phone with no remembered wallet uses Albedo.
   const wallet = useMemo(
     () =>
@@ -86,11 +88,10 @@ export function NewCaseScreen({ session, me }: { session: Session; me: Me }) {
   if (!actions) {
     return (
       <div className="max-w-xl text-slate-600">
-        <h1 className="text-2xl font-bold text-slate-900">Cases cannot be opened here yet</h1>
-        <p className="mt-2">
-          No cases contract is set for the {network.name} network. Set NEXT_PUBLIC_CASES_CONTRACT_ID
-          and reload.
-        </p>
+        <h1 className="text-2xl font-bold text-slate-900">
+          {t("facility.newCase.cannotOpenTitle")}
+        </h1>
+        <p className="mt-2">{t("facility.newCase.cannotOpenBody", { network: network.name })}</p>
       </div>
     );
   }
