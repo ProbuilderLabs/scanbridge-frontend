@@ -4,7 +4,7 @@
 // opening in any viewer. Clinically useful fields such as sex, age and study
 // date stay. Based on the DICOM PS3.15 basic confidentiality profile.
 
-const tag = (group: number, element: number) => ((group << 16) | element) >>> 0;
+import { DicomError, PIXEL_DATA, tag, walkDicom } from "@/lib/dicom/parse";
 
 /** Identifying attributes, with the words shown to the facility. */
 export const IDENTIFYING = new Map<number, string>([
@@ -44,29 +44,7 @@ export const IDENTIFYING = new Map<number, string>([
 ]);
 
 const BURNED_IN = tag(0x0028, 0x0301);
-const TRANSFER_SYNTAX = tag(0x0002, 0x0010);
-const PIXEL_DATA = tag(0x7fe0, 0x0010);
-const ITEM = tag(0xfffe, 0xe000);
-const ITEM_END = tag(0xfffe, 0xe00d);
-const SEQUENCE_END = tag(0xfffe, 0xe0dd);
-const UNDEFINED = 0xffffffff;
 
-/** VRs with a 4 byte length in explicit VR encoding. */
-const LONG_VRS = new Set([
-  "OB",
-  "OD",
-  "OF",
-  "OL",
-  "OV",
-  "OW",
-  "SQ",
-  "SV",
-  "UC",
-  "UN",
-  "UR",
-  "UT",
-  "UV",
-]);
 /** VRs holding text, which are blanked with spaces. */
 const TEXT_VRS = new Set([
   "AE",
@@ -88,9 +66,7 @@ const TEXT_VRS = new Set([
   "UT",
 ]);
 
-export class DicomError extends Error {
-  override name = "DicomError";
-}
+export { DicomError };
 
 export interface Deidentified {
   bytes: Uint8Array;
@@ -105,15 +81,9 @@ export interface Deidentified {
 /** A copy of `input` without the patient's identity. Throws DicomError for files it cannot read. */
 export function deidentify(input: Uint8Array): Deidentified {
   const bytes = input.slice();
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const text = (from: number, length: number) =>
-    String.fromCharCode(...bytes.subarray(from, from + length)).replace(/[\0 ]+$/, "");
-  if (text(128, 4) !== "DICM") throw new DicomError("not a DICOM Part 10 file");
-
   const removed = new Set<string>();
   let privateCleared = 0;
   let burnedIn = false;
-  let syntax = "";
 
   const blank = (from: number, length: number, vr: string | null) => {
     if (length === 0 || from + length > bytes.length) return false;
@@ -123,78 +93,21 @@ export function deidentify(input: Uint8Array): Deidentified {
     return true;
   };
 
-  /** Walks elements from `offset` to `end`, or to a delimiter; returns where it stopped. */
-  const walk = (offset: number, end: number, explicit: boolean): number => {
-    let i = offset;
-    while (i + 8 <= end) {
-      const group = view.getUint16(i, true);
-      const t = tag(group, view.getUint16(i + 2, true));
-      if (t === ITEM_END || t === SEQUENCE_END) return i + 8;
-
-      let vr: string | null = null;
-      let length: number;
-      let header: number;
-      if (explicit && group !== 0xfffe) {
-        vr = String.fromCharCode(bytes[i + 4] as number, bytes[i + 5] as number);
-        if (LONG_VRS.has(vr)) {
-          length = view.getUint32(i + 8, true);
-          header = 12;
-        } else {
-          length = view.getUint16(i + 6, true);
-          header = 8;
-        }
-      } else {
-        length = view.getUint32(i + 4, true);
-        header = 8;
-      }
-      const value = i + header;
-
-      if (t === PIXEL_DATA) return end;
-      if (vr === "SQ" || (length === UNDEFINED && t !== ITEM)) {
-        i = sequence(value, length, explicit);
-        continue;
-      }
-      if (length === UNDEFINED) throw new DicomError("unexpected item with undefined length");
-      if (value + length > bytes.length) throw new DicomError("the file is cut short");
-
-      if (t === TRANSFER_SYNTAX) syntax = text(value, length);
-      if (t === BURNED_IN) burnedIn = text(value, length).toUpperCase() === "YES";
-      const name = IDENTIFYING.get(t);
-      if (name) {
-        if (blank(value, length, vr)) removed.add(name);
-      } else if (group % 2 === 1 && vr !== null && TEXT_VRS.has(vr) && blank(value, length, vr)) {
-        privateCleared += 1;
-      }
-      i = value + length;
-      if (group === 0x0002 && (i >= end || view.getUint16(i, true) !== 0x0002)) return i;
+  walkDicom(bytes, (e, file) => {
+    if (e.tag === PIXEL_DATA) return;
+    if (e.tag === BURNED_IN) burnedIn = file.text(e.offset, e.length).toUpperCase() === "YES";
+    const name = IDENTIFYING.get(e.tag);
+    if (name) {
+      if (blank(e.offset, e.length, e.vr)) removed.add(name);
+    } else if (
+      e.group % 2 === 1 &&
+      e.vr !== null &&
+      TEXT_VRS.has(e.vr) &&
+      blank(e.offset, e.length, e.vr)
+    ) {
+      privateCleared += 1;
     }
-    return i;
-  };
-
-  /** Walks a sequence's items; returns the offset just after it. */
-  const sequence = (offset: number, length: number, explicit: boolean): number => {
-    const end = length === UNDEFINED ? bytes.length : offset + length;
-    let i = offset;
-    while (i + 8 <= end) {
-      const t = tag(view.getUint16(i, true), view.getUint16(i + 2, true));
-      const itemLength = view.getUint32(i + 4, true);
-      if (t === SEQUENCE_END) return i + 8;
-      if (t !== ITEM) throw new DicomError("broken sequence");
-      if (itemLength === UNDEFINED) {
-        i = walk(i + 8, bytes.length, explicit);
-      } else {
-        walk(i + 8, i + 8 + itemLength, explicit);
-        i += 8 + itemLength;
-      }
-    }
-    return end;
-  };
-
-  // File meta information is always explicit VR little endian.
-  const afterMeta = walk(132, bytes.length, true);
-  if (syntax === "1.2.840.10008.1.2.2") throw new DicomError("big endian DICOM is not supported");
-  if (syntax === "1.2.840.10008.1.2.1.99") throw new DicomError("deflated DICOM is not supported");
-  walk(afterMeta, bytes.length, syntax !== "1.2.840.10008.1.2");
+  });
 
   return { bytes, removed: [...removed], privateCleared, burnedIn };
 }
