@@ -9,7 +9,7 @@ export default function FacilityPage() {
   if (!session) return null;
   return (
     <Suspense>
-      <CasesScreen account={session.account} />
+      <CasesScreen account={session.account} token={session.token} />
     </Suspense>
   );
 }

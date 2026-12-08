@@ -11,12 +11,13 @@ import { cx } from "@/lib/cx";
 import { formatUsdc } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
 import { CaseTable, CaseTableSkeleton } from "./CaseTable";
+import { PendingCaseCard } from "./PendingCaseCard";
 
 const PAGE = 20;
 // Cases move on the chain without the facility doing anything; keep up.
 const REFRESH_MS = 30_000;
 
-export function CasesScreen({ account }: { account: string }) {
+export function CasesScreen({ account, token }: { account: string; token?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -58,6 +59,8 @@ export function CasesScreen({ account }: { account: string }) {
         </div>
         <ButtonLink href="/facility/new">New case</ButtonLink>
       </div>
+
+      {token && <PendingCaseCard account={account} token={token} />}
 
       <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-4">
         <Stat
