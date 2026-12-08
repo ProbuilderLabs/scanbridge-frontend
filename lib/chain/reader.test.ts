@@ -1,8 +1,23 @@
 // @vitest-environment node
 // The Stellar SDK checks Uint8Array by realm, which jsdom breaks.
-import { Account, Keypair, type Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import {
+  Account,
+  Keypair,
+  scValToNative,
+  type Transaction,
+  TransactionBuilder,
+  type xdr,
+} from "@stellar/stellar-sdk";
 import { describe, expect, it, vi } from "vitest";
-import { claimArgs, claimCase, explainClaimError, setAvailability } from "./reader";
+import {
+  claimArgs,
+  claimCase,
+  explainClaimError,
+  explainReportError,
+  setAvailability,
+  submitReport,
+  submitReportArgs,
+} from "./reader";
 import type { SendDeps } from "./send";
 
 const PASSPHRASE = "Test SDF Network ; September 2015";
@@ -76,5 +91,33 @@ describe("setAvailability", () => {
     await expect(setAvailability(reader.publicKey(), true, d)).rejects.toThrow(
       "not registered as a reader",
     );
+  });
+});
+
+describe("submitReport", () => {
+  const hash = "74b3ebace3ec3144f5f204a1d7351d42bd5618530a7bdb4cd87bc8915812e3f3";
+
+  it("calls submit_report with the case id and the 32 byte hash", async () => {
+    const { d, sent } = deps();
+    await expect(submitReport(reader.publicKey(), "1050", hash, d)).resolves.toEqual({ hash: "h" });
+    const tx = sent[0] as Transaction;
+    expect(invoked(tx)).toBe("submit_report");
+    expect(tx.source).toBe(reader.publicKey());
+    const args = submitReportArgs("1050", hash);
+    expect(args.map((a) => a.type)).toEqual(["scvU64", "scvBytes"]);
+    expect(Buffer.from(scValToNative(args[1] as xdr.ScVal)).toString("hex")).toBe(hash);
+  });
+
+  it("refuses a malformed hash before building anything", () => {
+    expect(() => submitReportArgs("1050", "ABC")).toThrow(/64 hex/);
+    expect(() => submitReportArgs("x", hash)).toThrow(/case id/);
+  });
+
+  it("explains a missed deadline", async () => {
+    const { d } = deps(async () => Promise.reject(new Error("Error(Contract, #9)")));
+    await expect(submitReport(reader.publicKey(), "1050", hash, d)).rejects.toThrow(
+      "The report deadline has passed",
+    );
+    expect(explainReportError(42)).toBe("The contract refused the report.");
   });
 });

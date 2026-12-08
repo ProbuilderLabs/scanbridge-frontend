@@ -1,5 +1,5 @@
-// Calls a reader signs in their own wallet: claiming an offered case and
-// saying whether they take new cases.
+// Calls a reader signs in their own wallet: claiming an offered case,
+// putting the report hash onchain and saying whether they take new cases.
 import { nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { type SendDeps, sendWithWallet } from "./send";
 
@@ -59,6 +59,48 @@ export async function setAvailability(
         code === 3
           ? "This account is not registered as a reader."
           : "The registry refused the change.",
+    },
+    deps,
+  );
+  return { hash };
+}
+
+const REPORT_ERRORS: Record<number, string> = {
+  7: "This case no longer exists.",
+  8: "This case is no longer waiting for a report. It may already have one.",
+  9: "The report deadline has passed. The facility can now take a refund.",
+};
+
+export function explainReportError(code: number | null): string {
+  return (code !== null && REPORT_ERRORS[code]) || "The contract refused the report.";
+}
+
+export function submitReportArgs(caseId: string, reportHash: string): xdr.ScVal[] {
+  if (!/^\d{1,19}$/.test(caseId)) throw new Error("not a case id");
+  if (!/^[0-9a-f]{64}$/.test(reportHash)) throw new Error("report hash must be 64 hex characters");
+  return [
+    nativeToScVal(BigInt(caseId), { type: "u64" }),
+    xdr.ScVal.scvBytes(Buffer.from(reportHash, "hex")),
+  ];
+}
+
+/**
+ * Puts the report's hash onchain. The contract checks the signer is the
+ * case's reader and starts the facility's review window.
+ */
+export async function submitReport(
+  reader: string,
+  caseId: string,
+  reportHash: string,
+  deps: SendDeps & { contractId: string },
+) {
+  const { hash } = await sendWithWallet(
+    {
+      source: reader,
+      contractId: deps.contractId,
+      method: "submit_report",
+      args: submitReportArgs(caseId, reportHash),
+      explain: explainReportError,
     },
     deps,
   );
