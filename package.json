@@ -19,6 +19,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@albedo-link/intent": "^0.13.0",
+    "@stellar/freighter-api": "^6.0.1",
+    "@stellar/stellar-sdk": "^17.5.0",
     "@tanstack/react-query": "^5.108.6",
     "next": "^16.5.0",
     "react": "^19.3.1",
