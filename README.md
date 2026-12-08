@@ -24,7 +24,10 @@ Milestone 2 in progress. Working now:
 - New case: patient details removed in the browser, upload, and funding with
   `open_case` signed in the facility's own wallet.
 
-The reader queue, workstation and earnings come next.
+- Reader queue: live offers with the facility's question, claiming in the
+  reader's wallet, cases in progress and the availability switch.
+
+The reader workstation and earnings come next.
 
 ## Routes
 
@@ -48,7 +51,8 @@ pnpm dev        # http://localhost:3000
 
 The portals need the backend API running (see scanbridge-backend). On testnet
 the RPC URL and cases contract default to the recorded deployment; set
-`NEXT_PUBLIC_RPC_URL` and `NEXT_PUBLIC_CASES_CONTRACT_ID` to point elsewhere.
+`NEXT_PUBLIC_RPC_URL`, `NEXT_PUBLIC_CASES_CONTRACT_ID` and
+`NEXT_PUBLIC_REGISTRY_CONTRACT_ID` to point elsewhere.
 
 ## Patient privacy
 
