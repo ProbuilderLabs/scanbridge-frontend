@@ -34,8 +34,11 @@ Milestone 2 in progress. Working now:
   against the hash on the contract. A critical finding shows above every
   facility page until someone taps "I have acted on this", and the time and
   account of that acknowledgement are kept.
+- Reader earnings: wallet USDC balance, paid this month, the share still in
+  review, and every payout with a link to the transaction that made it. A
+  wallet without a USDC trustline is flagged, since payouts to it would fail.
 
-Reader earnings and measurement tools come next. Compressed DICOM (JPEG,
+Measurement tools and phone upload come next. Compressed DICOM (JPEG,
 JPEG 2000) is offered as a file to open elsewhere until the viewer can
 decode it.
 
@@ -48,6 +51,7 @@ decode it.
 | `/facility`          | Radiographers, facility admins, doctors of record | 2         |
 | `/reader`            | Verified specialists                              | 2         |
 | `/reader/cases/[id]` | The reader holding the case                       | 2         |
+| `/reader/earnings`   | Verified specialists                              | 2         |
 | `/verify`            | Credential verifiers                              | 3         |
 
 ## Quick start
@@ -62,8 +66,9 @@ pnpm dev        # http://localhost:3000
 
 The portals need the backend API running (see scanbridge-backend). On testnet
 the RPC URL and cases contract default to the recorded deployment; set
-`NEXT_PUBLIC_RPC_URL`, `NEXT_PUBLIC_CASES_CONTRACT_ID` and
-`NEXT_PUBLIC_REGISTRY_CONTRACT_ID` to point elsewhere.
+`NEXT_PUBLIC_RPC_URL`, `NEXT_PUBLIC_CASES_CONTRACT_ID`,
+`NEXT_PUBLIC_REGISTRY_CONTRACT_ID` and `NEXT_PUBLIC_TOKEN_CONTRACT_ID` (USDC)
+to point elsewhere.
 
 ## Patient privacy
 
