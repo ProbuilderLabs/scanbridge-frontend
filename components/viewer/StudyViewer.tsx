@@ -9,8 +9,15 @@ import { cx } from "@/lib/cx";
 import { formatBytes, KIND_LABEL } from "@/lib/intake/files";
 import type { Loaded } from "@/lib/viewer/load";
 import { ImageStage } from "./ImageStage";
+import type { ReportTarget } from "./MeasurePanel";
 
 export type LoadFile = (index: number, signal: AbortSignal) => Promise<Loaded>;
+
+export interface StudyMeasure {
+  /** Where one file's measurements are kept on the device. */
+  storageKey?(index: number): string;
+  report?: ReportTarget;
+}
 
 const EXTENSION = { dicom: "dcm", jpeg: "jpg", png: "png", pdf: "pdf" } as const;
 
@@ -19,14 +26,17 @@ export function StudyViewer({
   study,
   load,
   watermark,
+  measure,
 }: {
   study: Study;
   load: LoadFile;
   watermark: string;
+  measure?: StudyMeasure;
 }) {
   const files = study.manifest.files;
   const [index, setIndex] = useState(files[0]?.index ?? 0);
   const entry = files.find((f) => f.index === index);
+  const position = files.findIndex((f) => f.index === index) + 1;
   const file = useQuery({
     queryKey: keys.studyFile(study.studyId, index),
     queryFn: ({ signal }) => load(index, signal),
@@ -67,7 +77,7 @@ export function StudyViewer({
       <div className="min-h-0 flex-1">
         {file.isPending ? (
           <p role="status" className="flex h-full items-center justify-center text-slate-400">
-            Loading file {files.findIndex((f) => f.index === index) + 1} of {files.length}…
+            Loading file {position} of {files.length}…
           </p>
         ) : file.isError ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
@@ -83,6 +93,11 @@ export function StudyViewer({
             raster={file.data.raster}
             frames={file.data.frames}
             watermark={watermark}
+            measure={{
+              storageKey: measure?.storageKey?.(index),
+              image: position,
+              report: measure?.report,
+            }}
           />
         ) : file.data.kind === "pdf" ? (
           <BlobView blob={file.data.blob}>

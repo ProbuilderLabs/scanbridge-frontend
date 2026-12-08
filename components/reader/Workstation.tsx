@@ -21,9 +21,12 @@ import {
   draftFromReport,
   emptyDraft,
   reportHash,
+  templateFor,
 } from "@/lib/report/model";
 import { useNow } from "@/lib/useNow";
 import { loadFile } from "@/lib/viewer/load";
+import { appendText } from "@/lib/viewer/measure";
+import { clearCaseMeasures, measureKey, pruneMeasures } from "@/lib/viewer/measure-store";
 
 export interface WorkstationActions {
   submit(caseId: string, reportHash: string, onStep: (step: SendStep) => void): Promise<unknown>;
@@ -157,6 +160,7 @@ function Desk({
 
   useEffect(() => {
     pruneDrafts();
+    pruneMeasures();
   }, []);
 
   useEffect(() => {
@@ -187,6 +191,7 @@ function Desk({
       }
       await actions.submit(c.id, local, (step) => setSign({ busy: true, label: STEP_LABEL[step] }));
       clearDraft(session.account, c.id);
+      clearCaseMeasures(session.account, c.id);
       setDone(true);
       setSign({ busy: false });
       queryClient.invalidateQueries({ queryKey: keys.case(c.id) });
@@ -210,6 +215,23 @@ function Desk({
         <StudyViewer
           study={study}
           watermark={watermark}
+          measure={{
+            storageKey: (index) => measureKey(session.account, c.id, index),
+            report:
+              locked || done
+                ? undefined
+                : {
+                    targets: templateFor(c.modality).findings,
+                    onAdd: (target, text) =>
+                      setDraft((d) => ({
+                        ...d,
+                        findings: {
+                          ...d.findings,
+                          [target]: appendText(d.findings[target] ?? "", text),
+                        },
+                      })),
+                  },
+          }}
           load={async (index, signal) => {
             const kind = study.manifest.files.find((f) => f.index === index)?.kind ?? "dicom";
             return loadFile(kind, await api.studyFile(session.token, study.studyId, index, signal));
