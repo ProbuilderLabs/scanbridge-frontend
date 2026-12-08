@@ -104,6 +104,11 @@ ScanBridge connects the two, and this repo is where people do it:
 **Everyone**
 
 - Sign in with Freighter or Albedo by signing a one time SEP-10 challenge.
+- Sign up: a new wallet registers itself as a facility or a specialist with
+  one registry signature. Only a hash of the profile goes onchain; the API
+  checks the profile against it. On the testnet demo the API approves new
+  records straight away, then the page offers the USDC trustline, the faucet
+  and, for specialists, going available.
 - Public landing page with live network figures.
 
 ## How it works
@@ -118,8 +123,9 @@ flowchart LR
   RPC --- C[registry and cases contracts]
 ```
 
-The app never holds keys or funds. Every contract call (`open_case`, `claim`,
-`submit_report`, `accept`, `set_availability`) is built in the browser,
+The app never holds keys or funds. Every contract call (`register_facility`,
+`register_reader`, `open_case`, `claim`, `submit_report`, `accept`,
+`set_availability`) is built in the browser,
 simulated, then signed and sent by the user's own wallet. The API serves
 sealed files and fast reads; the contracts decide everything about money.
 [ARCHITECTURE.md](ARCHITECTURE.md) explains the design.
@@ -130,6 +136,7 @@ sealed files and fast reads; the contracts decide everything about money.
 | ---------------------- | ---------------------------------------- | ----------- |
 | `/`                    | Everyone                                 | Live        |
 | `/sign-in`             | Everyone with a wallet                   | Live        |
+| `/register`            | A signed in wallet with no record yet    | Live        |
 | `/facility`            | Facilities: cases list                   | Live        |
 | `/facility/new`        | Facilities: send a new case              | Live        |
 | `/facility/cases/[id]` | Facilities: one case and its report      | Live        |
