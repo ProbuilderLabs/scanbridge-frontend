@@ -30,7 +30,8 @@ and the money rules in the
 flowchart LR
   subgraph browser[Browser]
     UI[Next.js app] --> LIB[lib: dicom, intake, viewer, report, chain, auth, api]
-    LIB --> LS[(localStorage: session, drafts, last wallet)]
+    LIB --> LS[(localStorage: session, drafts, last wallet, unfinished case)]
+    LIB --> IDB[(IndexedDB: cleaned files until sent)]
   end
   LIB -->|HTTPS, Bearer token| API[scanbridge-backend API]
   LIB -->|build and simulate| RPC[Stellar RPC]
@@ -133,7 +134,9 @@ sequenceDiagram
   participant W as Wallet
   participant C as cases contract
   F->>F: read files, remove identifiers, paint over names
-  F->>A: POST /v1/studies (clean files, region, question)
+  F->>F: keep the case and cleaned files on the device
+  F->>A: POST, then PATCH /v1/uploads/:id in 2 MiB chunks, per file
+  F->>A: POST /v1/studies (upload ids, region, question)
   A-->>F: study id and study hash
   F->>W: sign open_case(study hash, price)
   W->>C: open_case, USDC into escrow
@@ -142,10 +145,34 @@ sequenceDiagram
   F->>F: open the case page
 ```
 
-The form keeps what has already landed (study id, study hash, case id). If a
-later step fails, trying again continues from there: it does not upload the
-files again or open a second case. The file list locks once the upload is
-done, so the hash that gets paid for is the hash of what was sent.
+Before anything is sent, the case and its cleaned files are kept on the
+device (`lib/intake/pending.ts`): the record in `localStorage` under
+`scanbridge.pending.<account>`, the files in IndexedDB. Every step that lands
+is written back to the record: each upload id, each finished file, the study
+id and hash, then the case id. If a step fails, or the tab closes, trying
+again continues from there: it does not upload the files again or open a
+second case. The form locks once sending starts, so the hash that gets paid
+for is the hash of what was sent; changing it means discarding the case.
+
+- Files go over tus resumable uploads (`lib/api/uploads.ts`). Each 2 MiB
+  chunk is retried with backoff on network or server errors; a reload asks
+  the API for the offset and sends only the rest. Uploads the API has
+  expired (after 24 hours) are sent again from the kept copy.
+- The cleaned files are deleted from the device as soon as the API has made
+  the study. The record is removed once the study is linked to its case.
+- The cases page shows a kept case. An unpaid one can be continued or
+  discarded, which also cancels its uploads. A paid one only needs its study
+  linked, which happens on its own.
+- When the browser goes offline mid send, the form says so and carries on by
+  itself once the connection is back.
+
+### On a phone
+
+Below 640 px the form shows one step per screen (details, files, pay) with
+a sticky Back and Next bar. A camera button opens the back camera directly,
+and the redaction editor takes pinch to zoom and two finger panning so small
+print on a photographed film can be covered. Freighter has no phone browser,
+so a phone without a remembered wallet signs with Albedo.
 
 ## Deidentification
 
@@ -203,18 +230,18 @@ The API sniffs again on its side.
 - `lib/api/http.ts` adds the token and parses every response with its zod
   schema. A 401 on `GET /v1/me` signs the user out.
 - There is no global store. The only state kept on the device is the
-  session, report drafts and the last wallet used.
+  session, report drafts, the last wallet used and an unfinished case.
 
 ## Trust model
 
-| If this goes wrong              | Worst case                                        | Limit                                                                                            |
-| ------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| The API is compromised          | Wrong reads shown; a report swapped               | The report hash is checked against the chain; money moves only onchain with the user's signature |
-| A forged sign in challenge      | The user is asked to sign something else          | Pinning `NEXT_PUBLIC_AUTH_SIGNING_KEY` refuses it                                                |
-| A stolen session token          | Someone reads that user's cases for up to 8 hours | Roles are checked onchain per request; the token cannot sign transactions                        |
-| Deidentification misses a field | Patient data reaches the API                      | Tested against the PS3.15 profile; unknown encodings are refused, not passed                     |
-| A shared device                 | Drafts or the session seen by the next user       | Drafts expire after two weeks; signing out clears the session                                    |
-| RPC lies                        | Wrong balance or status shown                     | Transactions are still checked by the network; the wallet shows what it signs                    |
+| If this goes wrong              | Worst case                                        | Limit                                                                                                                                     |
+| ------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| The API is compromised          | Wrong reads shown; a report swapped               | The report hash is checked against the chain; money moves only onchain with the user's signature                                          |
+| A forged sign in challenge      | The user is asked to sign something else          | Pinning `NEXT_PUBLIC_AUTH_SIGNING_KEY` refuses it                                                                                         |
+| A stolen session token          | Someone reads that user's cases for up to 8 hours | Roles are checked onchain per request; the token cannot sign transactions                                                                 |
+| Deidentification misses a field | Patient data reaches the API                      | Tested against the PS3.15 profile; unknown encodings are refused, not passed                                                              |
+| A shared device                 | Drafts or the session seen by the next user       | Drafts expire after two weeks; signing out clears the session; kept files are deidentified copies, kept per account and deleted once sent |
+| RPC lies                        | Wrong balance or status shown                     | Transactions are still checked by the network; the wallet shows what it signs                                                             |
 
 ## Failure handling
 
@@ -224,7 +251,8 @@ The API sniffs again on its side.
 | Contract rejects a call in simulation | The contract error is shown in words; nothing was signed                     |
 | Account not funded                    | Shown as `no_account`, asking the user to fund it with XLM first             |
 | Transaction does not confirm in time  | Shown as a timeout with the transaction hash, so the user can check it       |
-| Upload, payment or link fails midway  | Retry continues from the last step that landed                               |
+| Upload, payment or link fails midway  | Retry continues from the last step that landed, after a reload too           |
+| Connection drops during an upload     | Chunks retry with backoff; once back online the send carries on by itself    |
 | API down                              | Each screen shows its error state with a retry; the landing page still loads |
 | Session expired                       | The user is sent to sign in and back to where they were                      |
 | Reader wallet has no USDC trustline   | The earnings screen warns before a payout would fail                         |
@@ -243,12 +271,13 @@ The API sniffs again on its side.
 
 - Users need Freighter or Albedo and pay fees in XLM. Passkey smart accounts
   with sponsored fees are planned for milestone 3.
-- A retry after a failed step works within the page; reloading the page
-  mid send loses that progress.
-- Uploads are sent in one request. Resumable uploads for weak connections
-  come with phone upload.
+- If the tab closes after the payment is signed but before the case id
+  comes back, the case is paid but not saved on the device. Its study then
+  has to be linked by hand.
+- A browser with no IndexedDB keeps the files in memory, so a reload there
+  means adding them again.
 - Compressed DICOM is not decoded in the viewer yet.
 - Contract IDs live in `lib/network.ts`; they move to the
   `@probuilderlabs/scanbridge-contracts` package once it is published.
-- Planned: phone upload, measurement tools, ECG calipers, the verifier
+- Planned: measurement tools, ECG calipers, the verifier
   console and SEP-24 top ups.
