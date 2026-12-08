@@ -65,4 +65,25 @@ describe("RedactionEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(screen.queryAllByTestId("redaction")).toHaveLength(0);
   });
+
+  it("zooms with the buttons and with two fingers without drawing a box", () => {
+    const onBoxes = vi.fn();
+    render(<Harness onBoxes={onBoxes} />);
+    expect(screen.getByRole("button", { name: "Zoom out" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    expect(screen.getByText("150%")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    expect(screen.getByText("100%")).toBeInTheDocument();
+
+    const el = frame();
+    fireEvent.pointerDown(el, { clientX: 150, clientY: 100, pointerId: 1 });
+    fireEvent.pointerDown(el, { clientX: 170, clientY: 100, pointerId: 2 });
+    fireEvent.pointerMove(el, { clientX: 130, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(el, { clientX: 190, clientY: 100, pointerId: 2 });
+    fireEvent.pointerUp(el, { pointerId: 1 });
+    fireEvent.pointerUp(el, { pointerId: 2 });
+    expect(screen.getByText("300%")).toBeInTheDocument();
+    expect(onBoxes).not.toHaveBeenCalled();
+    expect(screen.queryAllByTestId("redaction")).toHaveLength(0);
+  });
 });
