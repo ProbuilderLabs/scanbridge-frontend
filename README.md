@@ -1,62 +1,173 @@
 # ScanBridge frontend
 
-Facility portal, reader workstation, verifier console and public site for
-**ScanBridge**, an open network that gets medical scans and tracings read by
-verified specialists anywhere in the world, with escrow and instant payouts on
+[![CI](https://github.com/ProbuilderLabs/scanbridge-frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/ProbuilderLabs/scanbridge-frontend/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-7D00FF.svg)](https://github.com/ProbuilderLabs/scanbridge-contracts#deployments)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-000000.svg)](https://nextjs.org)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev)
+
+Facility portal, reader workstation and public site for **ScanBridge**, an
+open network that gets medical scans and tracings read by verified
+specialists anywhere in the world, with escrow and instant USDC payouts on
 Stellar.
 
 | Repo                                                                           | What it holds                                    |
 | ------------------------------------------------------------------------------ | ------------------------------------------------ |
 | [scanbridge-contracts](https://github.com/ProbuilderLabs/scanbridge-contracts) | Registry and case escrow contracts (Soroban)     |
-| [scanbridge-backend](https://github.com/ProbuilderLabs/scanbridge-backend)     | API, agents, indexer                             |
+| [scanbridge-backend](https://github.com/ProbuilderLabs/scanbridge-backend)     | API, indexer, keeper and router agents           |
 | **scanbridge-frontend** (this repo)                                            | Facility portal, reader workstation, public site |
 
-## Status
+## Contents
 
-Milestone 2 in progress. Working now:
+- [Who it is for](#who-it-is-for)
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Routes](#routes)
+- [Patient privacy](#patient-privacy)
+- [Tech stack](#tech-stack)
+- [Repository layout](#repository-layout)
+- [Getting started](#getting-started)
+- [Configuration](#configuration)
+- [Testing](#testing)
+- [Documentation](#documentation)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [Security](#security)
+- [License](#license)
 
+## Who it is for
+
+| User                         | What they do here                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| Radiographers and facilities | Send a scan for a specialist read, fund it in USDC, follow it, read the signed report |
+| Specialists (readers)        | Take offered cases, read the study, sign a structured report, get paid                |
+| Credential verifiers         | Review licences and verify specialists (milestone 3)                                  |
+| Everyone                     | See how the network works and its live figures                                        |
+
+## Features
+
+**Facility portal**
+
+- New case: patient details are removed in the browser, the facility paints
+  over names on photos, and the case is funded with `open_case` signed in its
+  own wallet. A failed step retries without uploading or paying twice.
+- Cases list with escrow totals, filters and live deadlines, and a page per
+  case with its money and contract history.
+- The signed report, checked against the hash on the contract before it is
+  shown.
+- Critical findings shown above every facility page until someone confirms
+  they acted.
+
+**Reader workstation**
+
+- Queue of live offers with the facility's clinical question, claiming in
+  the reader's wallet, cases in progress and an availability switch.
+- Study viewer: uncompressed DICOM drawn in the browser with window and
+  level, zoom, pan and invert; photos and PDFs open too.
+- Structured report templates. Drafts stay on the device, and signing puts
+  the report hash onchain with `submit_report`.
+- Earnings: wallet USDC balance, paid this month, the share still in review,
+  and every payout with a link to its transaction. A wallet without a USDC
+  trustline is flagged, since payouts to it would fail.
+
+**Everyone**
+
+- Sign in with Freighter or Albedo by signing a one time SEP-10 challenge.
 - Public landing page with live network figures.
-- Sign in with a Stellar wallet (Freighter or Albedo) by signing a one time
-  challenge (SEP-10). The session stays on the device.
-- Facility and reader portals behind a role guard.
-- Facility cases list with escrow totals, filters and live deadlines, and a
-  page per case with its money and contract history.
-- New case: patient details removed in the browser, upload, and funding with
-  `open_case` signed in the facility's own wallet.
 
-- Reader queue: live offers with the facility's question, claiming in the
-  reader's wallet, cases in progress and the availability switch.
-- Reader workstation: the study beside a structured report. Uncompressed
-  DICOM is drawn in the browser with window and level, zoom, pan and invert;
-  photos and PDFs open too. Drafts stay on the device, and signing puts the
-  report hash onchain with `submit_report` from the reader's wallet.
-- The facility's case page opens the signed report and checks the text
-  against the hash on the contract. A critical finding shows above every
-  facility page until someone taps "I have acted on this", and the time and
-  account of that acknowledgement are kept.
-- Reader earnings: wallet USDC balance, paid this month, the share still in
-  review, and every payout with a link to the transaction that made it. A
-  wallet without a USDC trustline is flagged, since payouts to it would fail.
+## How it works
 
-Measurement tools and phone upload come next. Compressed DICOM (JPEG,
-JPEG 2000) is offered as a file to open elsewhere until the viewer can
-decode it.
+```mermaid
+flowchart LR
+  U[Facility or reader] --> FE[scanbridge-frontend]
+  FE -->|sign in, uploads, reports, reads| API[scanbridge-backend API]
+  FE -->|transactions signed in the user's wallet| W[Freighter or Albedo]
+  W --> RPC[Stellar RPC]
+  FE -->|simulated reads: balances, cases| RPC
+  RPC --- C[registry and cases contracts]
+```
+
+The app never holds keys or funds. Every contract call (`open_case`, `claim`,
+`submit_report`, `accept`, `set_availability`) is built in the browser,
+simulated, then signed and sent by the user's own wallet. The API serves
+sealed files and fast reads; the contracts decide everything about money.
+[ARCHITECTURE.md](ARCHITECTURE.md) explains the design.
 
 ## Routes
 
-| Route                | Who                                               | Milestone |
-| -------------------- | ------------------------------------------------- | --------- |
-| `/`                  | Everyone                                          | 0         |
-| `/sign-in`           | Everyone with a wallet                            | 2         |
-| `/facility`          | Radiographers, facility admins, doctors of record | 2         |
-| `/reader`            | Verified specialists                              | 2         |
-| `/reader/cases/[id]` | The reader holding the case                       | 2         |
-| `/reader/earnings`   | Verified specialists                              | 2         |
-| `/verify`            | Credential verifiers                              | 3         |
+| Route                  | Who                                      | Status      |
+| ---------------------- | ---------------------------------------- | ----------- |
+| `/`                    | Everyone                                 | Live        |
+| `/sign-in`             | Everyone with a wallet                   | Live        |
+| `/facility`            | Facilities: cases list                   | Live        |
+| `/facility/new`        | Facilities: send a new case              | Live        |
+| `/facility/cases/[id]` | Facilities: one case and its report      | Live        |
+| `/reader`              | Verified specialists: queue              | Live        |
+| `/reader/cases/[id]`   | The reader holding the case: workstation | Live        |
+| `/reader/earnings`     | Verified specialists                     | Live        |
+| `/verify`              | Credential verifiers                     | Milestone 3 |
 
-## Quick start
+## Patient privacy
 
-Requirements: Node 24 or newer (CI uses `.nvmrc`), pnpm 10.
+Nothing that identifies a patient leaves the browser.
+
+- **DICOM**: identifying attributes from the DICOM PS3.15 basic profile
+  (name, IDs, birth date, addresses, physicians, institution) and private
+  vendor text are overwritten in place before upload, keeping the file
+  valid. Sex, age and study date stay. Big endian, deflated or truncated
+  files are refused rather than sent half cleaned.
+- **Photos** of films and strips are drawn again on a canvas, which drops
+  Exif, XMP and PNG text, and the facility paints over names before sending.
+- **PDFs**, and DICOM that says text is burned into the pixels, need the
+  facility to confirm they are clean, because they cannot be painted over
+  here.
+- The clinical question and the report are sealed by the API with the
+  study's own key. Report drafts stay on the reader's device and are removed
+  once signed or after two weeks.
+
+## Tech stack
+
+| Area      | Choice                                                             |
+| --------- | ------------------------------------------------------------------ |
+| Framework | Next.js 16 (App Router), React 19                                  |
+| Styling   | Tailwind CSS 4 with a small set of shared components               |
+| Data      | TanStack Query 5, zod 4 schemas for every API response             |
+| Stellar   | `@stellar/stellar-sdk` 17, Freighter API, Albedo                   |
+| Imaging   | Our own DICOM reader, deidentifier and viewer, no extra dependency |
+| Tooling   | pnpm 10, TypeScript 7, Biome 2, Vitest 5 with Testing Library      |
+
+## Repository layout
+
+```
+app/                  routes: /, /sign-in, /facility, /reader, /verify
+components/
+  facility/           cases list, case page, report view, critical alerts
+  intake/             new case form, file list, redaction editor
+  reader/             queue, workstation, earnings
+  viewer/             study viewer: image stage, file list, PDF and fallback
+  report/             structured report editor
+  portal/, auth/, site/, ui/   shells, role guard, sign in, landing, shared parts
+lib/
+  dicom/              DICOM Part 10 reader shared by deidentification and viewing
+  intake/             deidentification, image cleaning, upload preparation
+  viewer/             rasters, window and level, zoom and pan, file loading
+  report/             templates, canonical hash, drafts on the device
+  chain/              contract calls signed in the user's wallet, balance reads
+  wallet/             Freighter and Albedo adapters
+  auth/               SEP-10 sign in and the session on the device
+  api/                typed API client and response schemas
+```
+
+## Getting started
+
+### Prerequisites
+
+- Node 24 or newer (CI uses `.nvmrc`) and pnpm 10
+- The [backend](https://github.com/ProbuilderLabs/scanbridge-backend) API
+  running, for the portals
+- Freighter or Albedo with a testnet account, to sign in
+
+### Run locally
 
 ```bash
 pnpm install
@@ -64,44 +175,70 @@ cp .env.example .env.local
 pnpm dev        # http://localhost:3000
 ```
 
-The portals need the backend API running (see scanbridge-backend). On testnet
-the RPC URL and cases contract default to the recorded deployment; set
-`NEXT_PUBLIC_RPC_URL`, `NEXT_PUBLIC_CASES_CONTRACT_ID`,
-`NEXT_PUBLIC_REGISTRY_CONTRACT_ID` and `NEXT_PUBLIC_TOKEN_CONTRACT_ID` (USDC)
-to point elsewhere.
+The public site works on its own. The portals need the API on
+`NEXT_PUBLIC_API_URL`, and the account you sign in with must be registered
+and verified in the registry (the contracts repo's `seed-testnet.sh` sets up
+demo accounts).
 
-## Patient privacy
+## Configuration
 
-Nothing that identifies a patient leaves the browser.
+| Variable                           | Purpose                                                                    |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`              | Backend API, `http://localhost:8787` by default                            |
+| `NEXT_PUBLIC_STELLAR_NETWORK`      | `testnet` (default) or `local`                                             |
+| `NEXT_PUBLIC_RPC_URL`              | Stellar RPC; empty uses the network's default                              |
+| `NEXT_PUBLIC_CASES_CONTRACT_ID`    | Cases contract; empty on testnet uses the recorded deployment              |
+| `NEXT_PUBLIC_REGISTRY_CONTRACT_ID` | Registry contract; same default                                            |
+| `NEXT_PUBLIC_TOKEN_CONTRACT_ID`    | USDC contract; empty on testnet uses Circle's testnet USDC                 |
+| `NEXT_PUBLIC_AUTH_SIGNING_KEY`     | Public key of the API's challenge signer, so forged challenges are refused |
 
-- DICOM: identifying attributes from the DICOM PS3.15 basic profile (name,
-  IDs, birth date, addresses, physicians, institution) and private vendor
-  text are overwritten in place before upload, keeping the file valid. Sex,
-  age and study date stay. Big endian, deflated or truncated files are
-  refused rather than sent half cleaned.
-- Photos of films and strips are drawn again on a canvas, which drops Exif,
-  XMP and PNG text, and the facility paints over names before sending.
-- PDFs, and DICOM that says text is burned into the pixels, need the facility
-  to confirm they are clean, because they cannot be painted over here.
-- The clinical question and the report are sealed by the API with the
-  study's own key. Report drafts stay on the reader's device and are
-  removed once signed or after two weeks.
-
-## Checks
+## Testing
 
 ```bash
 pnpm ci:check   # Biome lint and format
-pnpm typecheck  # route types + TypeScript
-pnpm test       # Vitest + Testing Library
+pnpm typecheck  # route types and TypeScript
+pnpm test       # Vitest and Testing Library
 pnpm build      # production build
 ```
 
-## Stack
+CI runs all four on every push and pull request. Tests cover the DICOM
+reader and deidentifier, image cleaning, report hashing, the API client,
+contract calls, wallets, sign in and every screen's loading, empty and error
+states.
 
-Next.js 16 (App Router), React 19, Tailwind CSS 4, TanStack Query, zod,
-Vitest, Stellar SDK, Freighter API and Albedo. Deidentification and the
-DICOM viewer are our own code with no extra dependency. Coming next: Smart
-Account Kit for passkey wallets.
+## Documentation
+
+| Document                                                                | What it covers                                             |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [ARCHITECTURE.md](ARCHITECTURE.md)                                      | How the app is built, its trust rules, data flow and state |
+| [CONTRIBUTING.md](CONTRIBUTING.md)                                      | Setup and code rules                                       |
+| [SECURITY.md](SECURITY.md)                                              | How to report a vulnerability                              |
+| [Backend API](https://github.com/ProbuilderLabs/scanbridge-backend#api) | Every endpoint the app calls                               |
+
+## Roadmap
+
+| Milestone | Scope                                                                               | Status                                               |
+| --------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| 0         | Design system, landing page, CI                                                     | Done                                                 |
+| 2         | Sign in, facility upload and cases, reader queue, workstation, reports, earnings    | Almost done: phone upload and measurement tools left |
+| 3         | Passkey smart accounts, ECG calipers and template, verifier console, SEP-24 top ups | Next                                                 |
+| 4         | AI preread overlay, disputes in the app, public stats page                          | Planned                                              |
+
+Compressed DICOM (JPEG, JPEG 2000) is offered as a file to open elsewhere
+until the viewer can decode it.
+
+## Contributing
+
+Contributions are welcome, including through
+[Drips Wave](https://www.drips.network/wave). Read
+[CONTRIBUTING.md](CONTRIBUTING.md) first; `pnpm ci:check`, `pnpm typecheck`,
+`pnpm test` and `pnpm build` must pass before a pull request.
+
+## Security
+
+Please report vulnerabilities privately as described in
+[SECURITY.md](SECURITY.md). Everything runs on testnet with test funds; never
+upload real patient data.
 
 ## License
 
