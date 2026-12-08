@@ -1,9 +1,28 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  /* Light surfaces (facility portal, public site) */
+  --color-ground: #f6f8fa;
+
+  /* Dark surfaces (reader workstation), like a reading room */
+  --color-night: #0b1220;
+  --color-night-raised: #0f1729;
+  --color-night-hover: #16213a;
+  --color-night-line: #1e293b;
+  --color-viewer: #05080f;
+}
+
 :root {
   color-scheme: light;
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-ground font-sans text-slate-900 antialiased;
+}
+
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-teal-600;
 }
