@@ -320,7 +320,7 @@ export function ImageStage({
         ))}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col 2xl:flex-row">
         <div
           ref={stage}
           // biome-ignore lint/a11y/noNoninteractiveTabindex: the stage takes keys for window, zoom and pan; every action also has a toolbar button.
