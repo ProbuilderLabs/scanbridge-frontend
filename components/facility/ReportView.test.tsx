@@ -58,6 +58,65 @@ describe("ReportView", () => {
   });
 });
 
+describe("critical finding acknowledgement", () => {
+  it("asks the facility to acknowledge, in one tap", async () => {
+    const onAcknowledge = vi.fn();
+    render(
+      <ReportView
+        stored={stored()}
+        onchainHash={await reportHash(report)}
+        signedBy="Dr Ama"
+        onAcknowledge={onAcknowledge}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "I have acted on this" }));
+    expect(onAcknowledge).toHaveBeenCalledOnce();
+  });
+
+  it("shows progress and a failure while recording", async () => {
+    const { rerender } = render(
+      <ReportView
+        stored={stored()}
+        onchainHash={null}
+        signedBy="Dr Ama"
+        onAcknowledge={vi.fn()}
+        acknowledging={{ busy: true }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /Recording/ })).toBeDisabled();
+    rerender(
+      <ReportView
+        stored={stored()}
+        onchainHash={null}
+        signedBy="Dr Ama"
+        onAcknowledge={vi.fn()}
+        acknowledging={{ busy: false, error: "Could not reach ScanBridge." }}
+      />,
+    );
+    expect(screen.getAllByRole("alert")[0]).toHaveTextContent("Could not reach ScanBridge.");
+    await screen.findByText(/does not match/);
+  });
+
+  it("records who acknowledged and when, without alarming again", async () => {
+    render(
+      <ReportView
+        stored={{
+          ...stored(),
+          acknowledgedAt: new Date("2026-12-08T03:00:00.000Z"),
+          acknowledgedBy: "GBRUACPGRKXJ53YHICZU46BLUOLSL6MKXBYRH2NWWZRKQGCVF72IZIRT",
+        }}
+        onchainHash={await reportHash(report)}
+        signedBy="Dr Ama"
+        onAcknowledge={vi.fn()}
+      />,
+    );
+    await screen.findByText(/Matches the fingerprint/);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "I have acted on this" })).toBeNull();
+    expect(screen.getByText(/Acknowledged .* by GBRU…ZIRT\./)).toBeInTheDocument();
+  });
+});
+
 describe("ReportPending", () => {
   it("loads, then offers a retry", () => {
     const retry = vi.fn();
