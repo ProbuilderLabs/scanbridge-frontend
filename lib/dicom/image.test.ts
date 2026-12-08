@@ -74,6 +74,28 @@ describe("readImage", () => {
     expect([...out.data]).toEqual([0, 255]);
   });
 
+  it("reads pixel spacing, falling back to the spacing at the detector", () => {
+    const at = (extra: number[]) => readImage(image([1, 2, 3, 4], extra)).spacing;
+    expect(at(explicit(0x0028, 0x0030, "DS", "0.2\\0.143"))).toEqual({
+      x: 0.143,
+      y: 0.2,
+      source: "patient",
+    });
+    expect(
+      at([
+        ...explicit(0x0018, 0x1164, "DS", "0.15\\0.15"),
+        ...explicit(0x0028, 0x0030, "DS", "0.1\\0.1"),
+      ]),
+    ).toMatchObject({ x: 0.1, source: "patient" });
+    expect(at(explicit(0x0018, 0x1164, "DS", "0.15\\0.15"))).toEqual({
+      x: 0.15,
+      y: 0.15,
+      source: "detector",
+    });
+    expect(at(explicit(0x0028, 0x0030, "DS", "0\\abc"))).toBeNull();
+    expect(at([])).toBeNull();
+  });
+
   it("reads interleaved and planar RGB", () => {
     const rgb = (planar: number, pixels: number[]) =>
       dicomFile(EXPLICIT, [

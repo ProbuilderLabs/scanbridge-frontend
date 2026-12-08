@@ -20,6 +20,16 @@ export interface Raster {
   window: Window | null;
   /** MONOCHROME1 data shows white for low values. */
   inverted: boolean;
+  /** Millimetres per pixel stored in the file. Photos have none. */
+  spacing?: Spacing | null;
+}
+
+export interface Spacing {
+  /** Across a row (between columns) and down a column (between rows). */
+  x: number;
+  y: number;
+  /** "detector": measured at the detector, so larger than the patient by the magnification. */
+  source: "patient" | "detector";
 }
 
 export interface View {

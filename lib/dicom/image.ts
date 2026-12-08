@@ -1,10 +1,12 @@
-import { type Raster, rangeOf } from "@/lib/viewer/raster";
+import { type Raster, rangeOf, type Spacing } from "@/lib/viewer/raster";
 import { DicomError, type DicomFile, PIXEL_DATA, tag, UNDEFINED_LENGTH, walkDicom } from "./parse";
 
+const IMAGER_SPACING = tag(0x0018, 0x1164);
 const SAMPLES = tag(0x0028, 0x0002);
 const PHOTOMETRIC = tag(0x0028, 0x0004);
 const PLANAR = tag(0x0028, 0x0006);
 const FRAMES = tag(0x0028, 0x0008);
+const PIXEL_SPACING = tag(0x0028, 0x0030);
 const ROWS = tag(0x0028, 0x0010);
 const COLUMNS = tag(0x0028, 0x0011);
 const BITS_ALLOCATED = tag(0x0028, 0x0100);
@@ -24,7 +26,16 @@ const NUMBERS = new Set([
   BITS_STORED,
   PIXEL_REPRESENTATION,
 ]);
-const TEXT = new Set([PHOTOMETRIC, FRAMES, WINDOW_CENTER, WINDOW_WIDTH, INTERCEPT, SLOPE]);
+const TEXT = new Set([
+  PHOTOMETRIC,
+  FRAMES,
+  PIXEL_SPACING,
+  IMAGER_SPACING,
+  WINDOW_CENTER,
+  WINDOW_WIDTH,
+  INTERCEPT,
+  SLOPE,
+]);
 
 /** Pixel data in JPEG, JPEG 2000 or RLE: shown by download, not drawn here. */
 export class CompressedImage extends DicomError {
@@ -41,6 +52,13 @@ const firstNumber = (text: string | undefined) => {
   const n = Number.parseFloat(text?.split("\\")[0] ?? "");
   return Number.isFinite(n) ? n : null;
 };
+
+/** Pixel Spacing is "row\\column": the gap between rows (y), then between columns (x). */
+function spacingOf(text: string | undefined, source: Spacing["source"]): Spacing | null {
+  const [y = 0, x = 0] = (text ?? "").split("\\").map((v) => Number.parseFloat(v));
+  if (!(y > 0 && x > 0 && y < 100 && x < 100)) return null;
+  return { x, y, source };
+}
 
 /** Reads the first frame of an uncompressed little endian DICOM image. */
 export function readImage(bytes: Uint8Array): DicomImage {
@@ -78,6 +96,9 @@ export function readImage(bytes: Uint8Array): DicomImage {
     width: columns,
     height: rows,
     frames: Math.max(1, firstNumber(text.get(FRAMES)) ?? 1),
+    spacing:
+      spacingOf(text.get(PIXEL_SPACING), "patient") ??
+      spacingOf(text.get(IMAGER_SPACING), "detector"),
   };
 
   if (samples === 3 && photometric === "RGB" && bits === 8) {
