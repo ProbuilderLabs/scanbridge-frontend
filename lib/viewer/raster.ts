@@ -12,8 +12,8 @@ export interface Raster {
   width: number;
   height: number;
   channels: 1 | 3;
-  /** width × height × channels values, row by row. */
-  data: Float32Array;
+  /** width × height × channels values, row by row. Photos stay 8 bit. */
+  data: Float32Array | Uint8Array;
   /** Smallest and largest value, for a fallback window and drag speed. */
   range: { min: number; max: number };
   /** The window the file asks for, if any. */
@@ -29,7 +29,7 @@ export interface View {
 
 const PHOTO_WINDOW: Window = { center: 128, width: 256 };
 
-export function rangeOf(data: Float32Array): { min: number; max: number } {
+export function rangeOf(data: Float32Array | Uint8Array): { min: number; max: number } {
   let min = Number.POSITIVE_INFINITY;
   let max = Number.NEGATIVE_INFINITY;
   for (const v of data) {
@@ -103,7 +103,7 @@ export function fromRgba(image: {
   data: Uint8ClampedArray;
 }): Raster {
   const pixels = image.width * image.height;
-  const data = new Float32Array(pixels * 3);
+  const data = new Uint8Array(pixels * 3);
   for (let p = 0; p < pixels; p++) {
     data[p * 3] = image.data[p * 4] as number;
     data[p * 3 + 1] = image.data[p * 4 + 1] as number;
