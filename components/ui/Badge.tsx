@@ -30,7 +30,25 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
 // Red is kept for critical findings only.
 const URGENCY_TONE: Record<Urgency, Tone> = { Routine: "neutral", Urgent: "blue", Stat: "amber" };
 
-export function UrgencyBadge({ urgency }: { urgency: Urgency }) {
+const URGENCY_DARK: Record<Urgency, string> = {
+  Routine: "bg-slate-800 text-slate-300",
+  Urgent: "bg-blue-900 text-blue-200",
+  Stat: "bg-amber-900 text-amber-200",
+};
+
+export function UrgencyBadge({ urgency, dark = false }: { urgency: Urgency; dark?: boolean }) {
+  if (dark) {
+    return (
+      <span
+        className={cx(
+          "inline-flex items-center rounded-full px-2.5 py-0.5 text-[13px] font-bold tracking-wide",
+          URGENCY_DARK[urgency],
+        )}
+      >
+        {URGENCY_LABEL[urgency]}
+      </span>
+    );
+  }
   return <Badge tone={URGENCY_TONE[urgency]}>{URGENCY_LABEL[urgency]}</Badge>;
 }
 

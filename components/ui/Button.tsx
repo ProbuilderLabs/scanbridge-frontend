@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
-export type ButtonVariant = "primary" | "secondary" | "dark" | "danger" | "ghost";
+export type ButtonVariant = "primary" | "secondary" | "dark" | "danger" | "ghost" | "bright";
 type Size = "md" | "lg";
 
 const VARIANTS: Record<ButtonVariant, string> = {
@@ -12,6 +12,9 @@ const VARIANTS: Record<ButtonVariant, string> = {
   dark: "bg-slate-900 text-white hover:bg-slate-700 disabled:bg-slate-500",
   danger: "bg-red-700 text-white hover:bg-red-800 disabled:bg-slate-500",
   ghost: "text-teal-700 hover:bg-teal-50 disabled:text-slate-400",
+  /** The main action on the dark reader screens. */
+  bright:
+    "bg-teal-400 text-teal-950 hover:bg-teal-300 disabled:bg-slate-700 disabled:text-slate-400",
 };
 
 const SIZES: Record<Size, string> = {

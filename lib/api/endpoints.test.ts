@@ -60,6 +60,33 @@ describe("api", () => {
     await expect(api.facilitySummary("GFAC")).rejects.toMatchObject({ code: "bad_response" });
   });
 
+  it("reads the signed in reader's offers with brief and report window", async () => {
+    const fetchMock = vi.fn(async () =>
+      json({
+        offers: [
+          {
+            caseId: "1050",
+            modality: 1,
+            jurisdiction: "NG",
+            urgency: "Urgent",
+            price: "240000000",
+            claimBy: "2026-12-08T12:00:00.000Z",
+            until: "2026-12-08T11:10:00.000Z",
+            brief: { region: "Chest", question: "Pneumothorax?" },
+            reportWindow: 14400,
+          },
+        ],
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { offers } = await api.myOffers("tok");
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toMatch(/\/v1\/me\/offers$/);
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer tok");
+    expect(offers[0]?.until).toBeInstanceOf(Date);
+    expect(offers[0]?.brief?.question).toBe("Pneumothorax?");
+  });
+
   it("reads a case with its shortlist", async () => {
     stub({ case: backendCase, offers: [{ reader: "GR", until: "2026-12-08T02:20:00.000Z" }] });
     const detail = await api.getCase("1042");

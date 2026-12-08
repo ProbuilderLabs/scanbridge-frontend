@@ -8,6 +8,7 @@ import {
   challengeSchema,
   facilitySummarySchema,
   meSchema,
+  myOfferSchema,
   readerOfferSchema,
   readerSchema,
   sessionSchema,
@@ -60,6 +61,9 @@ export const api = {
     request(`/v1/facilities/${encodeURIComponent(address)}/summary`, facilitySummarySchema, {
       signal,
     }),
+
+  myOffers: (token: string, signal?: AbortSignal) =>
+    request("/v1/me/offers", z.object({ offers: z.array(myOfferSchema) }), { token, signal }),
 
   readerOffers: (address: string, signal?: AbortSignal) =>
     request(
